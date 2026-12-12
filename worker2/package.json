@@ -1,0 +1,16 @@
+{
+  "name": "aio-worker2",
+  "private": true,
+  "description": "!AiO! worker 2: DHT, panel, checker, key shop",
+  "scripts": {
+    "cf": "node scripts/cf-run.mjs aio-test",
+    "cf:whoami": "node scripts/cf-run.mjs aio-test whoami",
+    "deploy": "node scripts/cf-run.mjs aio-test deploy",
+    "deploy:dry": "node scripts/cf-run.mjs aio-test deploy --dry-run",
+    "tail": "node scripts/cf-run.mjs aio-test tail",
+    "secret": "node scripts/cf-run.mjs aio-test secret put"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

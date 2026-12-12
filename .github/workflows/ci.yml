@@ -1,0 +1,28 @@
+name: Syntax & Integrity Check
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check Worker JS syntax
+        run: |
+          node --check worker/src/index.js
+          node --check worker2/src/index.js
+      - name: Check Python syntax, checksums, and RSA-2048 signatures
+        run: |
+          python -m py_compile aio.py __aio/core.py
+          sha256sum -c CHECKSUMS.txt
+          python -c "import importlib.util, json; sp=importlib.util.spec_from_file_location('aio','aio.py'); m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m); assert m._verify_file_sig('aio.py','aio.py.sig'); assert m._verify_file_sig('__aio/core.py','__aio/core.py.sig'); assert m._verify_file_sig('Config.aio','__aio/Config.aio.sig'); vm=json.load(open('version.json',encoding='utf-8')); assert m._verify_sig(m._canon_manifest(vm,'msig'), vm['msig']); assert m._verify_sig(open('Config.aio','rb').read(), vm['sig']); print('RSA-2048 signatures OK')"
