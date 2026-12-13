@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="aio.png" alt="!AiO! logo" width="96" height="96">
+  <img src="logo.png" alt="!AiO! logo" width="96" height="96">
 </p>
 
 # !AiO! — qBittorrent Search Plugin (Open Part)
@@ -15,7 +15,7 @@
 ## Structure
 
 - `aio.py` — qBittorrent search plugin loader, runtime signature verifier, and consent-gated installer/updater.
-- `aio.ico`, `AiO16.png` — 16×16 qBittorrent search-engine icon (placed alongside `aio.py` in `nova3/engines/`).
+- `aio.png` (`AiO16.png`) — 16×16 PNG qBittorrent search-engine icon (placed alongside `aio.py` in `nova3/engines/`).
 - `aio.py.sig` — detached RSA-2048 signature of `aio.py` for independent bootstrap verification.
 - `__aio/core.py` — search engine, deduplication, SSRF/DNS-rebinding/TLS/size-cap controls, and command handler.
 - `__aio/core.py.sig` — detached RSA-2048 signature of `__aio/core.py` checked on every load.
@@ -43,7 +43,7 @@ All client updates and announcements are verified locally in pure Python against
 
 ## Installation & Consent-Based Updates (Opt-In Only)
 
-1. Download `aio.py` (and optionally `aio.ico`, plus verify `aio.py` against `aio.py.sig` / `CHECKSUMS.txt`) from this repository or from `https://dht.pp.ua/plugin/aio.py?dl=1` (or clone the full repository including `__aio/core.py`, `__aio/core.py.sig`, `Config.aio`, and `__aio/Config.aio.sig`).
+1. Download `aio.py` (and optionally `aio.png`, plus verify `aio.py` against `aio.py.sig` / `CHECKSUMS.txt`) from this repository or from `https://dht.pp.ua/plugin/aio.py?dl=1` (or clone the full repository including `__aio/core.py`, `__aio/core.py.sig`, `Config.aio`, and `__aio/Config.aio.sig`).
 2. In qBittorrent, open **Search** → **Search plugins...** → **Install a new one** → **Local file** (or **Web link** with `https://dht.pp.ua/plugin/aio.py`) and select `aio.py`.
 3. **Consent before first download:** If you only installed `aio.py`, nothing is downloaded automatically on startup or `--capabilities`. Searching shows a short welcome notice in the search results table explaining the plugin and asking you to type `\inst` (or `/inst`) directly in the qBittorrent search box to download and verify the signed `__aio/core.py` and `Config.aio` modules (or you may simply remove the plugin if you choose not to install them).
 4. **Updates only with explicit confirmation:** The plugin **never** downloads or installs updates automatically in the background. A lightweight check runs at most once every **24 hours** on qBittorrent's `--capabilities` call so users can actually learn when trackers break and fixes are released. When a newer signed release is detected in `manifest.json` / `version.json`, normal search still runs as usual and shows short notice lines at the top of the search table offering two commands in the search box:
