@@ -979,9 +979,19 @@ class UniversalEngine:
 							fu = base.rstrip('/') + fu
 						elif not fu.startswith('http'):
 							fu = base + fu
-						if _safe_url(fu):
+						fahosts = list(ahosts)
+						if isinstance(site.get('frame_hosts'), list) and site['frame_hosts']:
+							for fh in site['frame_hosts']:
+								fhs = str(fh or '').strip().lower().rstrip('.')
+								if fhs and fhs not in fahosts:
+									fahosts.append(fhs)
+						else:
+							fhs = (_up(fu).hostname or '').strip().lower().rstrip('.')
+							if fhs and fhs not in fahosts:
+								fahosts.append(fhs)
+						if _safe_url(fu, allow_hosts=fahosts or None):
 							try:
-								html = retrieve_url(fu, headers=hdrs, timeout=tout, enc=enc, tls_insecure=insec)
+								html = retrieve_url(fu, headers=hdrs, timeout=tout, enc=enc, tls_insecure=insec, allow_hosts=fahosts or None)
 								prev_url = fu
 							except:
 								html = ''
@@ -1530,7 +1540,7 @@ class UniversalEngine:
 _UAIO_FMT = 'aio/1'
 _UAIO_ADC = 4
 _UAIO_CFG_REV = 1797080074
-_UAIO_CORE_REV = 1797049936
+_UAIO_CORE_REV = 1797124673
 _UAIO_BLOB = 'Config.aio'
 _UAIO_KEY = 'AiO_DHT.key'
 _UAIO_PKG_URL = _INIT_PKG_URL or 'https://aio-worker2.workacc2026-oai.workers.dev'

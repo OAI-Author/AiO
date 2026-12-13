@@ -7,7 +7,7 @@ This document gives an exact 1:1 inventory of all network requests, server-side 
 1. **Public torrent trackers (`Config.aio`)**
    - Regular searches send your query string (`q`) directly to enabled torrent sites listed in `Config.aio`.
 2. **Info-hash resolver (`worker` — `aio-worker.workacc2026-oai.workers.dev`)**
-   - For trackers whose search results only link to `.torrent`/detail pages, `worker_resolve()` sends `POST /resolve` with `{ "urls": [...] }` (up to 30 URLs per batch, restricted to `acg.rip`, `mikanani.me`, `mikanime.tv`, `archive.org`) to retrieve and cache 40-hex/32-base32 info-hashes.
+   - For trackers whose search results only link to `.torrent`/detail pages, `worker_resolve()` sends `POST /resolve` with `{ "urls": [...] }` (up to 30 URLs per batch, restricted to `acg.rip`, `mikanani.me`, `mikanime.tv`, `archive.org`, `dl.pornxlab.com`, `j.freejavtorrent.com`) to retrieve and cache 40-hex/32-base32 info-hashes.
    - **Data retention (`worker/src/index.js`):** Cached page-to-hash entries in Cloudflare D1 (`torrent_hashes`) are automatically pruned after **90 days** by the daily cron job (`DELETE FROM torrent_hashes WHERE last_update < unixepoch() - 90 * 86400`).
 3. **Plugin distribution & optional `/S` DHT search (`worker2` — `aio-worker2.workacc2026-oai.workers.dev`)**
    - **Regular searches make ZERO requests to `worker2` or `dht.pp.ua`.** Neither search queries nor result counts are transmitted during normal searches.
@@ -17,6 +17,7 @@ This document gives an exact 1:1 inventory of all network requests, server-side 
    - **Explicit DHT-only search (`/S`)**:
      - `POST /prefetch`: `{ "q", "n", "code", "key" }`.
      - `POST /fetch`: `{ "code", "q", "total", "key" }` (requires a one-time `code` from `/S`).
+     - `GET /t/<rid>` (optional, browser-only): for `/S` DHT results there is no upstream tracker website, so `desc_link` points to the item's info page on `worker2` (`rid` is the numeric pack/slot index, requested only if you explicitly open the result's description page; regular tracker results point `desc_link` directly to the source tracker website).
      - **Third-party transit & retention (`/S` only):** Paid balance validation and debit for `/S` searches communicate from Cloudflare `worker2` to the project's **Firebase Realtime Database (Google LLC)** backend over HTTPS. Regular tracker searches and `/h` never touch Firebase. Temporary per-search transit entries (`outbox/{code}` and `inbox/{code}`) are deleted by the home crawler server immediately after delivering results, and any orphaned/timed-out entry is purged automatically by the server sweep within **180 seconds (~3 minutes)** (`STALE = 180`).
 
 ## 2. Paid DHT Access Key (`AiO_DHT.key`)
