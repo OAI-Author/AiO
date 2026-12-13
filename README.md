@@ -15,7 +15,7 @@
 ## Structure
 
 - `aio.py` — qBittorrent search plugin loader, runtime signature verifier, and consent-gated installer/updater.
-- `aio.ico` — multi-size qBittorrent search-engine icon (placed alongside `aio.py` in `nova3/engines/`).
+- `aio.ico`, `AiO16.png` — 16×16 qBittorrent search-engine icon (placed alongside `aio.py` in `nova3/engines/`).
 - `aio.py.sig` — detached RSA-2048 signature of `aio.py` for independent bootstrap verification.
 - `__aio/core.py` — search engine, deduplication, SSRF/DNS-rebinding/TLS/size-cap controls, and command handler.
 - `__aio/core.py.sig` — detached RSA-2048 signature of `__aio/core.py` checked on every load.
