@@ -32,7 +32,7 @@ Release builds (`Tests/strip_logs.py`) strip all debug logging (`_log`, `_le`, `
 - `__aio/core.py`, `__aio/core.py.sig`, `__aio/core.py.bak`, `__aio/core.py.bak.sig`, `__aio/core.meta`
 - `__aio/aio.py.bak`, `__aio/loader.meta`, `__aio/key.site`, `__aio/msg.cache`
 - `Config.aio`, `__aio/Config.aio.sig`, `__aio/Config.aio.bak`, `__aio/Config.aio.bak.sig`, `Config.aio.check`
-- `__aio/upd.off`, `__aio/upd.avail`, `__aio/upd.skip`, and `AiO_DHT.key` (only created when the corresponding commands are used).
+- `__aio/upd.off`, `__aio/upd.avail`, `__aio/upd.skip`, `__aio/perfect.off`, and `AiO_DHT.key` (only created when the corresponding commands are used).
 
 No browser cookies, qBittorrent configs, local file paths, or installed plugin lists are read or transmitted.
 

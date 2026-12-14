@@ -47,6 +47,8 @@ _cs = threading.local()
 _cst = {}
 _clock = threading.Lock()
 _dedup = True
+_mag_mode = ''
+_perfect = True
 _ddl = None
 _NLIMIT = 20
 
@@ -465,13 +467,255 @@ def _n_over():
 		st = _cst.get(eng)
 		return bool(st and st.get('raw', 0) >= _NLIMIT)
 
+_SITE_BRACKET_TAGS = frozenset((
+	'tgx', 'torrentgalaxy', 'eztv', 'eztvx', 'ettv', 'ethd', 'rutor',
+	'nnmclub', 'nnm-club', 'rutracker', 'kinozal', '1337x', 'limetorrents',
+	'torrenting', 'tamilmv', '1tamilblasters', 'tamilrockers', 'movierulz',
+	'filmyzilla', 'vegamovies', 'katmoviehd', 'yts', 'yify', 'pirateiro',
+	'glodls', 'knaben', 'uindex', 'therarbg', 'megapeer', 'selezen',
+	'bitsearch', 'solidtorrents',
+))
+
+_SAFE_BRACKET_DOMAINS = frozenset(('asp.net', 'paint.net', 'vb.net', 'dot.net', 'mr.tv', 'dr.tv'))
+
+_BRACKET_DOMAIN_RE = re.compile(
+	r'^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|info|to|me|io|ru|is|cc|tv|in|fit|fun|lol|pro|club|site|top|xyz|vip|biz|su|bz|sx|ws|pw|li|ch|de|fr|es|it|nl|pl|cz|se|uk|eu|gg|ly|mx|re|tf|wf|yt|la|fm|kg|onion)(?:/\S*)?$'
+)
+
+_DEAD_TR_HOSTS = (
+	'openbittorrent.com', 'publicbt.com', 'istole.it', 'ccc.de', 'demonii.com',
+	'coppersurfer.tk', 'leechers-paradise.org', 'pow7.com', '9.rarbg.to', '9.rarbg.me',
+	'ilibr.org', 'prq.to', 'tiny-vps.com', 'internetwarriors.net', 'cyberia.is',
+	'pirateparty.gr', 'zer0day.to', 'grepler.com', 'mgtracker.org', 'demonoid.ph',
+	'demonoid.pw', 'harry.lu', 'h33t.com', 'shadowshq.yi.org',
+)
+
+_FAST_TR_HOSTS = (
+	'tracker.opentrackr.org', 'open.stealth.si', 'tracker.torrent.eu.org',
+	'tracker.dler.org', 'bandito.byterunner.io', 'tracker.moeking.me',
+	'retracker.lanta.me', 'tracker.bittor.pw', 'tracker.qu.ax', 'explodie.org',
+)
+
+_SHORT_TR_HOSTS = frozenset(('bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'clck.ru', 'is.gd', 'ow.ly'))
+
+def _clean_release_name(raw_name):
+	orig = str(raw_name if raw_name is not None else '').strip()
+	if not orig or orig.startswith('! '):
+		return orig
+	s = orig
+	if '&' in s:
+		s = unescape(s)
+	for _ in range(2):
+		if re.search(r'%(?:20|5[bBdD]|28|29|25|2[bBfF]|3[aA])', s, re.IGNORECASE):
+			ns = unquote(s)
+			if ns == s:
+				break
+			s = ns
+		else:
+			break
+	s = re.sub(r'[\U0001F300-\U0001FAFF\u2600-\u27BF]+', ' ', s)
+	def _clean_br(m):
+		inner = m.group(2) if m.group(2) is not None else m.group(3)
+		low = inner.strip().lower()
+		if not low:
+			return ''
+		if re.match(r'^(?:https?://|www\.|t\.me/|magnet:|@)', low):
+			return ''
+		if re.search(r'\b(?:downloaded\s+from|uploaded\s+by|visit\s+|mirror:|join\s+us|subscribe)\b', low):
+			return ''
+		if low in _SITE_BRACKET_TAGS:
+			return ''
+		if low not in _SAFE_BRACKET_DOMAINS and _BRACKET_DOMAIN_RE.fullmatch(low):
+			return ''
+		return m.group(0)
+	s = re.sub(r'(\[([^\[\]]{1,120})\]|\(([^()]{1,120})\))', _clean_br, s)
+	s = re.sub(r'^(?:https?://\S+|www\.[a-z0-9.-]+\.[a-z]{2,10}(?:/\S*)?|t\.me/\S+|(?:downloaded|torrent)\s+from\s+\S+|visit\s+\S+)\s*(?:[-–—|:]+\s*)*', '', s, flags=re.IGNORECASE)
+	s = re.sub(r'(?:\s*[-–—|:]+\s*)*(?:https?://\S+|www\.[a-z0-9.-]+\.[a-z]{2,10}(?:/\S*)?|t\.me/\S+|(?:downloaded|torrent)\s+from\s+\S+|visit\s+\S+)\s*$', '', s, flags=re.IGNORECASE)
+	s = re.sub(r'(?:https?://\S+|www\.[a-z0-9.-]+\.[a-z]{2,10}(?:/\S*)?)', ' ', s, flags=re.IGNORECASE)
+	s = re.sub(r'\[\s*\]|\(\s*\)', ' ', s)
+	s = re.sub(r'^[\s\-–—|:•·]+|[\s\-–—|:•·]+$', '', s)
+	s = re.sub(r'\s{2,}', ' ', s).strip()
+	if len(s) < 3 and len(orig) >= 3:
+		return orig
+	return s
+
+def _host_matches(host, domains):
+	for d in domains:
+		if host == d or host.endswith('.' + d):
+			return True
+	return False
+
+def _filter_trackers(trs):
+	kept = {}
+	order = []
+	for idx, raw_tr in enumerate(trs):
+		tr = unquote(str(raw_tr or '').replace('+', ' ')).strip()
+		if not tr:
+			continue
+		try:
+			p = _up(tr)
+		except Exception:
+			continue
+		sch = (p.scheme or '').lower()
+		if sch not in ('udp', 'http', 'https'):
+			continue
+		try:
+			port = p.port
+		except Exception:
+			continue
+		if port is not None and not (1 <= port <= 65535):
+			continue
+		hn = (p.hostname or '').strip().lower().rstrip('.')
+		if not hn or ' ' in hn or len(hn) > 253:
+			continue
+		if hn == 'localhost' or hn.endswith(('.i2p', '.onion', '.local', '.localhost', '.internal', '.lan', '.home', '.arpa')):
+			continue
+		try:
+			ip = ipaddress.ip_address(hn)
+			if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+				continue
+		except ValueError:
+			if '.' not in hn:
+				continue
+		if _host_matches(hn, _SHORT_TR_HOSTS) or _host_matches(hn, _DEAD_TR_HOSTS):
+			continue
+		if re.search(r'(?:^|[?&])(?:utm_|ref=|aff=|fbclid=|gclid=)', p.query or '', re.IGNORECASE):
+			continue
+		path = p.path or ''
+		if path.endswith('/announce/'):
+			path = path[:-1]
+		norm_netloc = f'[{hn}]' if ':' in hn else hn
+		if port is not None:
+			norm_netloc += f':{port}'
+		norm_url = urllib.parse.urlunsplit((sch, norm_netloc, path, p.query or '', ''))
+		key = (norm_netloc, path, p.query or '')
+		if key in kept:
+			if kept[key][0] == 'http' and sch == 'https':
+				kept[key] = (sch, hn, norm_url, kept[key][3])
+			continue
+		kept[key] = (sch, hn, norm_url, idx)
+		order.append(key)
+	cands = [kept[k] for k in order]
+	def _rank(item):
+		sch, hn, _, orig_idx = item
+		if _host_matches(hn, _FAST_TR_HOSTS):
+			grp = 0 if sch == 'udp' else 1
+		elif sch == 'udp':
+			grp = 2
+		elif sch == 'https':
+			grp = 3
+		else:
+			grp = 4
+		return (grp, orig_idx)
+	cands.sort(key=_rank)
+	return [item[2] for item in cands[:8]]
+
+def _build_safe_magnet(head_parts, dn_val, dn_raw_mode, tail_parts, max_len=2000):
+	if not head_parts:
+		return ''
+	prefix = 'magnet:?' + '&'.join(head_parts)
+	dn_part = ''
+	if dn_val:
+		dn_part = 'dn=' + (dn_val if dn_raw_mode else quote(dn_val, safe=''))
+		if len(prefix) + 1 + len(dn_part) > max_len:
+			avail = max_len - len(prefix) - 4
+			if avail > 0:
+				raw_txt = unquote(dn_val.replace('+', ' ')) if dn_raw_mode else dn_val
+				while raw_txt:
+					enc = quote(raw_txt, safe='')
+					if len(enc) <= avail:
+						dn_part = 'dn=' + enc
+						break
+					step = max(1, len(raw_txt) // 4) if len(enc) > avail * 2 else 1
+					raw_txt = raw_txt[:-step]
+				else:
+					dn_part = ''
+			else:
+				dn_part = ''
+	res = prefix + ('&' + dn_part if dn_part else '')
+	for part in tail_parts:
+		if len(res) + 1 + len(part) <= max_len:
+			res += '&' + part
+		else:
+			break
+	return res[:max_len]
+
+def _process_magnet(link, mode='', clean_dn=True):
+	s = str(link or '').strip()
+	if not s.lower().startswith('magnet:?'):
+		return _clean_str(s, 2000)
+	query = s[8:]
+	xts = []
+	seen_xt = set()
+	sos = []
+	dn_raw = ''
+	trs = []
+	others = []
+	for seg in query.split('&'):
+		if not seg or '=' not in seg:
+			continue
+		k, v = seg.split('=', 1)
+		kl = k.strip().lower()
+		if not kl or not v:
+			continue
+		if kl == 'xt':
+			vl = v.lower()
+			if vl not in seen_xt:
+				seen_xt.add(vl)
+				xts.append('xt=' + v)
+		elif kl == 'so':
+			sos.append('so=' + v)
+		elif kl == 'dn':
+			if not dn_raw:
+				dn_raw = v
+		elif kl == 'tr':
+			trs.append(v)
+		elif kl in ('xl', 'ws', 'as', 'xs', 'kt', 'mt', 'pe'):
+			others.append(kl + '=' + v)
+		elif not re.match(r'^(?:utm_|fbclid|gclid|ref|from|src)$', kl):
+			others.append(k + '=' + v)
+	if not xts:
+		parts = [seg for seg in query.split('&') if seg and '=' in seg]
+		res = 'magnet:?'
+		for idx, seg in enumerate(parts):
+			cand = res + (seg if idx == 0 else '&' + seg)
+			if len(cand) <= 2000:
+				res = cand
+			else:
+				break
+		return res if len(res) > 8 else _clean_str(s, 2000)
+	head_parts = xts + sos
+	dn_val = dn_raw
+	dn_is_raw = True
+	if dn_raw and clean_dn:
+		dn_dec = unquote(dn_raw.replace('+', ' '))
+		dn_cleaned = _clean_release_name(dn_dec)
+		dn_val = dn_cleaned
+		dn_is_raw = False
+	if mode == 'c':
+		tail_parts = []
+	elif mode == 'm':
+		tail_parts = ['tr=' + quote(t, safe='') for t in _filter_trackers(trs)]
+	else:
+		tail_parts = ['tr=' + t for t in trs] + others
+	return _build_safe_magnet(head_parts, dn_val, dn_is_raw, tail_parts, 2000)
+
 def prettyPrinter(dictionary):
-	global _dedup
-	link = _clean_str(dictionary.get('link') or '', 2000)
-	if not link or not (link.startswith('magnet:?') or link.startswith('http://') or link.startswith('https://')):
+	global _dedup, _mag_mode, _perfect
+	raw_link = _clean_str(dictionary.get('link') or '', 16000)
+	if not raw_link or not (raw_link.startswith('magnet:?') or raw_link.startswith('http://') or raw_link.startswith('https://')):
+		return
+	raw_name = _clean_str(dictionary.get('name') or '', 500)
+	if _perfect:
+		raw_name = _clean_str(_clean_release_name(raw_name), 500)
+	if raw_link.startswith('magnet:?'):
+		link = _process_magnet(raw_link, _mag_mode, _perfect)
+	else:
+		link = _clean_str(raw_link, 2000)
+	if not link:
 		return
 	dictionary['link'] = link
-	dictionary['name'] = _clean_str(dictionary.get('name') or '', 500)
+	dictionary['name'] = raw_name
 	dictionary['size'] = _clean_str(dictionary.get('size') or '-1', 64) or '-1'
 	dictionary['seeds'] = _clean_str(dictionary.get('seeds') or '?', 32) or '?'
 	dictionary['leech'] = _clean_str(dictionary.get('leech') or '?', 32) or '?'
@@ -1540,7 +1784,7 @@ class UniversalEngine:
 _UAIO_FMT = 'aio/1'
 _UAIO_ADC = 4
 _UAIO_CFG_REV = 1797080074
-_UAIO_CORE_REV = 1797124673
+_UAIO_CORE_REV = 1797230700
 _UAIO_BLOB = 'Config.aio'
 _UAIO_KEY = 'AiO_DHT.key'
 _UAIO_PKG_URL = _INIT_PKG_URL or 'https://aio-worker2.workacc2026-oai.workers.dev'
@@ -1593,6 +1837,25 @@ def _uaio_cfg_bak_sig_read():
 
 def _upd_off_path():
 	return os.path.join(_PKG_DIR, 'upd.off')
+
+def _perf_off_path():
+	return os.path.join(_PKG_DIR, 'perfect.off')
+
+def _perf_disabled():
+	return os.path.isfile(_perf_off_path())
+
+def _perf_set_off(off):
+	p = _perf_off_path()
+	try:
+		if off:
+			os.makedirs(_PKG_DIR, exist_ok=True)
+			with open(p, 'w', encoding='utf-8') as f:
+				f.write('1')
+		elif os.path.isfile(p):
+			os.remove(p)
+		return True
+	except Exception:
+		return False
 
 def _upd_avail_path():
 	return os.path.join(_PKG_DIR, 'upd.avail')
@@ -3090,7 +3353,7 @@ def _norm_cmd_cyr(q):
 		tok = m.group(1)
 		tr = tok.translate(_CYR_MAP)
 		low = tr.lower()
-		if low in ('inst', 'skip', 'upd', 'h', 'i', 'd', 's', 'k') or re.fullmatch(r'(?:[oe]-?\d+|[tn]=-?\d+|k=[0-9a-z -]{1,30}|upd=(?:on|off))', low):
+		if low in ('inst', 'skip', 'upd', 'h', 'i', 'd', 's', 'k', 'c') or re.fullmatch(r'(?:[oe]-?\d+|[tn]=-?\d+|k=[0-9a-z -]{1,30}|upd=(?:on|off))', low):
 			return m.group(0)[0] + tr
 		return m.group(0)
 	s = re.sub(r'(?:^|(?<=\s))[/\\]\s*([А-Яа-яЁё]+(?:=[0-9A-Za-zА-Яа-яЁё -]+|-?\d+)?)', _sub, q)
@@ -3228,7 +3491,33 @@ class aio(object):
 			for idx, txt in enumerate(ulines):
 				_emit_sys(txt, engine_url='! Update', pub_date=9999999996 - idx)
 			return
-		is_hi_bypass = bool(re.search(r'(?:^|\s)[/\\]\s*(?:[hi]|k(?:=[0-9a-z -]{0,30})?)(?=\s|$)', what_decoded, re.IGNORECASE))
+		perf_m = re.search(r'(?:^|\s)[/\\]\s*p(?:\s*=\s*(on|off))?(?=\s|$)', what_decoded, re.IGNORECASE)
+		if perf_m:
+			parg = (perf_m.group(1) or '').lower()
+			if parg == 'off':
+				_perf_set_off(True)
+				plines = [
+					'! 1) Smart name cleanup (/P): OFF.',
+					'! 2) Original tracker titles and magnet dn= will be kept.',
+					'! 3) Type /P=on in search box to re-enable.',
+				]
+			elif parg == 'on':
+				_perf_set_off(False)
+				plines = [
+					'! 1) Smart name cleanup (/P): ON.',
+					'! 2) Tracker spam tags and URLs will be stripped from titles and magnet dn=.',
+					'! 3) Type /P=off in search box to disable.',
+				]
+			else:
+				cur_p = 'OFF' if _perf_disabled() else 'ON'
+				plines = [
+					f'! 1) Smart name cleanup (/P): {cur_p}.',
+					'! 2) Use /P=on or /P=off in search box to switch.',
+				]
+			for idx, txt in enumerate(plines):
+				_emit_sys(txt, engine_url='! Perfect', pub_date=9999999996 - idx)
+			return
+		is_hi_bypass = bool(re.search(r'(?:^|\s)[/\\]\s*(?:[hi]|p(?:=(?:on|off))?|k(?:=[0-9a-z -]{0,30})?)(?=\s|$)', what_decoded, re.IGNORECASE))
 		if not is_hi_bypass:
 			avail = _upd_avail_active()
 			if avail:
@@ -3248,7 +3537,7 @@ class aio(object):
 		commands = set()
 		fatal_errors = []
 		warn_messages = []
-		for m in re.finditer(r'(?:^|\s)[/\\]\s*([idh])(?=\s|$)', what_decoded, re.IGNORECASE):
+		for m in re.finditer(r'(?:^|\s)[/\\]\s*([idhcm])(?=\s|$)', what_decoded, re.IGNORECASE):
 			commands.add(m.group(1).lower())
 		for m in re.finditer(r'(?:^|\s)[/\\]\s*(s)(?=\s|$)', what_decoded, re.IGNORECASE):
 			commands.add('s')
@@ -3271,7 +3560,7 @@ class aio(object):
 
 		what_decoded = re.sub(r'(?:^|\s)[/\\]\s*[tn]=-?\d+(?=\s|$)', ' ', what_decoded, flags=re.IGNORECASE)
 		what_decoded = re.sub(r'(?:^|\s)[/\\]\s*[oe]-?\d+(?=\s|$)', ' ', what_decoded, flags=re.IGNORECASE)
-		what_decoded = re.sub(r'(?:^|\s)[/\\]\s*[idh](?=\s|$)', ' ', what_decoded, flags=re.IGNORECASE)
+		what_decoded = re.sub(r'(?:^|\s)[/\\]\s*[idhcm](?=\s|$)', ' ', what_decoded, flags=re.IGNORECASE)
 		what_decoded = re.sub(r'(?:^|\s)[/\\]\s*s(?=\s|$)', ' ', what_decoded, flags=re.IGNORECASE)
 		for m in re.finditer(r'(?:^|\s)([/\\][^\s]+)', what_decoded):
 			tok = m.group(1)
@@ -3322,6 +3611,9 @@ class aio(object):
 				help_lines.append((f"! Line {len(help_lines) + 1:02d}) {txt}", lnk))
 			_hl("/i - Engine statistics")
 			_hl("/d - Disable deduplication")
+			_hl("/c - Strip trackers (&tr=) from magnet links, keep display name")
+			_hl("/m - Clean magnet links (drop dead/spam trackers, keep up to 8)")
+			_hl(f"/p=on, /p=off - Smart name & dn= cleanup (currently {'OFF' if _perf_disabled() else 'ON'})")
 			_hl("/t=NNN - Timeout override (max 179, qBittorrent limit)")
 			_hl("/n=NN - Results per engine (default 20, max 100; DHT: default 100, max 1000)")
 			_hl("/oNN - Only tracker NN (multiple: /o1 /o2)")
@@ -3356,8 +3648,10 @@ class aio(object):
 		global _ddl
 		_ddl = None
 
-		global _dedup
+		global _dedup, _mag_mode, _perfect
 		_dedup = not dht_only and 'd' not in commands
+		_mag_mode = 'm' if 'm' in commands else ('c' if 'c' in commands else '')
+		_perfect = not _perf_disabled()
 
 		random.shuffle(_SITE_URLS)
 		if _SITE_URLS and len(_SITE_URLS) == len(self.usites) and all(isinstance(it, tuple) and len(it) >= 2 and 0 <= it[1] < len(self.usites) and getattr(self.usites[it[1]], '_url_idx', None) == it[1] for it in _SITE_URLS):
