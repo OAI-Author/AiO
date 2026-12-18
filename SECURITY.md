@@ -1,6 +1,6 @@
 # Security Policy
 
-## 1. Cryptographic Verification & Opt-In Update Trust Model
+## 1. Cryptographic Verification & Signed Update Trust Model
 
 Because `!AiO!` runs inside qBittorrent's `nova` Python 3.9+ environment (standard library only, no third-party crypto packages), all signature checks use pure-Python `RSASSA-PKCS1-v1_5` (RSA-2048 + SHA-256) against hardcoded public moduli (`_RSA_N` for code/config, `_MSG_RSA_N` for announcements and `/key/site`).
 
@@ -24,9 +24,9 @@ Because `!AiO!` runs inside qBittorrent's `nova` Python 3.9+ environment (standa
    - Rollback to `__aio/core.py.bak` is permitted **only** if `core.py.bak` also passes RSA-2048 verification against `__aio/core.py.bak.sig`.
    - Unsigned or locally modified `core.py` / `core.py.bak` files are never executed.
    - `Config.aio` is verified against `__aio/Config.aio.sig` on every load (`_has_valid_cfg`, `_uaio_sites`), with signed rollback to `__aio/Config.aio.bak` + `__aio/Config.aio.bak.sig`. Unsigned or foreign `*.aio` files are never loaded.
-2. **Consent-only installation & updates (strict opt-in)**
-   - **Initial install (`\inst`):** If `aio.py` is installed standalone without verified `__aio/core.py` and `Config.aio`, nothing is downloaded on `--capabilities` or startup. Searching displays a brief welcome prompt and waits for the user to explicitly type `\inst` (or `/inst`) in the qBittorrent search box before downloading or verifying components.
-   - **Updates (`/upd` or `\skip`):** The plugin **never** downloads or applies updates automatically, and runs no background timer or daemon. Checks occur only when qBittorrent invokes `--capabilities`, rate-limited to at most once every **24 hours** (`_LOADER_TTL = 86400`) — this daily check is necessary so users actually learn when a tracker breaks and a fix is released — using plain `GET` requests without version/OS metadata, and are **completely disabled** when `/upd off` is active (`__aio/upd.off`, which adds a brief reminder line during searches so users know tracker fixes require `/upd on`). When a newer signed release is available, search displays a short notice at the top of results without blocking search, allowing the user to run `/upd` (download, verify, and install) or `\skip` (hide the notice until the next release).
+2. **Automatic signed installation & controllable updates**
+   - **Initial install:** If `aio.py` is installed standalone without verified `__aio/core.py` and `Config.aio`, it automatically downloads, verifies SHA-256 + RSA-2048 signatures, and writes `__aio/core.py` and `Config.aio` on `--capabilities` or first search (preferring `https://dht.pp.ua`, falling back to `aio-worker2.workacc2026-oai.workers.dev`).
+   - **Updates (`/upd`, `\skip`, `/upd=off`, `/upd=on`):** Automatic updates are enabled by default and run no background timer or daemon. Checks occur only when qBittorrent invokes `--capabilities`, rate-limited to at most once every **24 hours** (`_LOADER_TTL = 86400`) using plain `GET` requests without version/OS metadata, and are **completely disabled** when `/upd=off` is active (`__aio/upd.off`, which adds a brief reminder line during searches so users know tracker fixes require `/upd=on`). When a newer RSA-signed revision is detected (and not skipped with `\skip`), the loader verifies SHA-256 + RSA-2048 signatures and applies the update atomically; users can also trigger an immediate check/install with `/upd`.
 3. **Signed manifests, strict anti-rollback & non-restarting updates**
    - `manifest.json` (`sig`) and fallback `version.json` (`msig`) are signed over canonical sorted JSON and checked before any download (`_valid_manifest`, `_valid_version_meta`).
    - Strictly increasing revision checks (`>`) reject downgrades and same-revision replacement for `loader_rev`, `core_rev`, and `cfg_rev`.
@@ -60,7 +60,7 @@ Because `!AiO!` runs inside qBittorrent's `nova` Python 3.9+ environment (standa
 
 - **`_safe_url` & `_SafeRedirectHandler(allow_hosts)`**: all HTTP calls in `retrieve_url`, `_sget`, `_uaio_http`, and `worker_resolve` allow only `http`/`https`, block `localhost`/`.local`/`.localhost`/`.internal`, CGNAT (`100.64.0.0/10`), cloud metadata (`169.254.0.0/16`, `100.100.100.200/32`), IPv4-mapped IPv6 addresses, and all private/loopback/link-local/multicast/reserved/unspecified IPv4/IPv6 addresses (literal and DNS-resolved), fail closed on DNS errors, and re-validate every HTTP redirect target against both `_safe_url` and the caller's `allow_hosts`.
 - **Post-connect DNS rebinding protection (`_SafeHTTPHandler` / `_SafeHTTPSHandler`)**: wraps socket creation to inspect the connected peer IP (`sock.getpeername()`) via `_safe_url` before sending any HTTP request, closing and rejecting connections if DNS rebinding resolves to an internal/private address while preserving standard TLS SNI and certificate verification.
-- **Loader `_http()` isolation**: `aio.py:_http()` restricts both initial URLs and redirects (`_BaseRedirectHandler`) strictly to `_AIO_BASE` over HTTPS.
+- **Loader `_http()` isolation**: `aio.py:_http()` restricts both initial URLs and redirects (`_BaseRedirectHandler`) strictly to `_AIO_MIRRORS` (`https://dht.pp.ua`) and `_AIO_BASE` (`https://aio-worker2.workacc2026-oai.workers.dev`) over HTTPS.
 - **Tracker navigation host allow-list**: `UniversalEngine` restricts `prepare.fetch`, HTML `next_url` pagination, `detail` pages, and `followup` subfetches to hosts explicitly declared in the signed tracker entry (`_site_hosts`), propagating `allow_hosts` into both initial requests and redirect chains.
 - **Response & gzip-bomb caps**: streaming reads and gzip decompression are bounded via `_read_cap` and `zlib.decompressobj().decompress(..., limit + 1)` (`_MAX_RESP_BYTES = 4 MiB` for tracker pages, `_MAX_META_BYTES = 2 MiB` for loader/worker metadata).
 

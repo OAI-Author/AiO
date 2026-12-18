@@ -1,9 +1,9 @@
 # Site descriptions — `aio/1` format
 
-Plain JSON. At the top — the format version and the description set version, then the list of sites. Example values below come from live descriptions (`Config.aio` — 71 trackers; sorted alphabetically).
+Plain JSON. At the top — the format version and the description set version, then the list of sites. Example values below come from live descriptions (`Config.aio` — 72 trackers; sorted alphabetically).
 
 ```json
-{"format": "aio/1", "adc": 4, "v": "0718d0eba158", "sites": [...]}
+{"format": "aio/1", "adc": 4, "v": "96c37e9ba665", "sites": [...]}
 ```
 
 `format` — the format version. A foreign version = the whole file is skipped. `adc` — the description set version. Grows with releases. `v` — a fingerprint of the set (service field).

@@ -1783,8 +1783,8 @@ class UniversalEngine:
 
 _UAIO_FMT = 'aio/1'
 _UAIO_ADC = 4
-_UAIO_CFG_REV = 1797080074
-_UAIO_CORE_REV = 1797230700
+_UAIO_CFG_REV = 1797442522
+_UAIO_CORE_REV = 1797562386
 _UAIO_BLOB = 'Config.aio'
 _UAIO_KEY = 'AiO_DHT.key'
 _UAIO_PKG_URL = _INIT_PKG_URL or 'https://aio-worker2.workacc2026-oai.workers.dev'
@@ -2616,13 +2616,11 @@ def _uaio_gh_try(force=False, report=None):
 				rsha = str(m.get('cfg_sha', '') or '')
 				rsig = str(m.get('cfg_sig', '') or '')
 				need_cfg = len(rv) == 12 and 1 <= radc <= _UAIO_ADC and rrev > 0 and (rrev > lrev if lrev > 0 else rrev >= _UAIO_CFG_REV)
-				if not force:
-					has_upd = bool(need_loader or need_core or need_cfg)
-					info = {'pv': str(m.get('pv', '')), 'loader_rev': r_lrev, 'core_rev': r_crev, 'cfg_rev': rrev, 'at': time.time()}
-					_upd_avail_set(has_upd, info)
+				info = {'pv': str(m.get('pv', '')), 'loader_rev': r_lrev, 'core_rev': r_crev, 'cfg_rev': rrev, 'at': time.time()}
+				if not force and _is_upd_skipped(info):
+					_upd_avail_set(False)
 					if report is not None:
 						report['ok'] = True
-						report['avail'] = has_upd
 					return True, ''
 				applied = []
 				if _uaio_loader_try(m, b):
@@ -2682,15 +2680,15 @@ def _uaio_gh_try(force=False, report=None):
 	except:
 		radc = 0
 	need_cfg = len(rv) == 12 and 1 <= radc <= _UAIO_ADC and rrev > 0 and (rrev > lrev if lrev > 0 else rrev >= _UAIO_CFG_REV)
-	if not force:
-		_upd_avail_set(need_cfg, {'pv': str(meta.get('pv', '')), 'loader_rev': 0, 'core_rev': 0, 'cfg_rev': rrev, 'at': time.time()})
-		if report is not None:
-			report['ok'] = True
-			report['avail'] = need_cfg
-		return True, ''
 	if not need_cfg:
 		_upd_avail_set(False)
 		_upd_skip_clear()
+		if report is not None:
+			report['ok'] = True
+		return True, ''
+	gh_info = {'pv': str(meta.get('pv', '')), 'loader_rev': 0, 'core_rev': 0, 'cfg_rev': rrev, 'at': time.time()}
+	if not force and _is_upd_skipped(gh_info):
+		_upd_avail_set(False)
 		if report is not None:
 			report['ok'] = True
 		return True, ''
@@ -3350,13 +3348,14 @@ _CYR_MAP = str.maketrans('йцукенгшщзхъфывапролджэячсм
 
 def _norm_cmd_cyr(q):
 	def _sub(m):
-		tok = m.group(1)
+		p0 = m.group(1)[0]
+		tok = m.group(2)
 		tr = tok.translate(_CYR_MAP)
 		low = tr.lower()
-		if low in ('inst', 'skip', 'upd', 'h', 'i', 'd', 's', 'k', 'c') or re.fullmatch(r'(?:[oe]-?\d+|[tn]=-?\d+|k=[0-9a-z -]{1,30}|upd=(?:on|off))', low):
-			return m.group(0)[0] + tr
+		if low in ('skip', 'upd', 'h', 'i', 'd', 's', 'k', 'c') or re.fullmatch(r'(?:[oe]-?\d+|[tn]=-?\d+|k=[0-9a-z -]{1,30}|upd=(?:on|off))', low):
+			return ('/' if p0 == '.' else p0) + tr
 		return m.group(0)
-	s = re.sub(r'(?:^|(?<=\s))[/\\]\s*([А-Яа-яЁё]+(?:=[0-9A-Za-zА-Яа-яЁё -]+|-?\d+)?)', _sub, q)
+	s = re.sub(r'(?:^|(?<=\s))([/\\]\s*|\.)([А-Яа-яЁё]+(?:=[0-9A-Za-zА-Яа-яЁё -]+|-?\d+)?)', _sub, q)
 	s = re.sub(r'(?i)([/\\]\s*upd\s+)(щт|щаа)(?=\s|$)', lambda m: m.group(1) + m.group(2).translate(_CYR_MAP), s)
 	return s
 
@@ -3405,14 +3404,6 @@ class aio(object):
 			for nm, ln in rows:
 				_emit_sys(nm, engine_url='! Key', desc_link=ln, pub_date=9999999996)
 			return
-		if re.search(r'(?:^|\s)[/\\]\s*inst(?=\s|$)', what_decoded, re.IGNORECASE):
-			for idx, txt in enumerate((
-				'! 1) !AiO! is already installed.',
-				'! 2) Type /upd in search box to check updates.',
-				'! 3) Type /h in search box for all commands.',
-			)):
-				_emit_sys(txt, engine_url='! Setup', pub_date=9999999996 - idx)
-			return
 		if re.search(r'(?:^|\s)[/\\]\s*skip(?=\s|$)', what_decoded, re.IGNORECASE):
 			avail = _upd_avail_active()
 			if avail:
@@ -3435,26 +3426,38 @@ class aio(object):
 			if arg == 'off':
 				_upd_set_off(True)
 				ulines = [
-					'! 1) Update checks: OFF.',
+					'! 1) Automatic updates: OFF.',
 					'! 2) Trackers break over time and new sites/fixes require updates — type /upd=on to re-enable.',
-					'! 3) Type /upd anytime to install updates.',
+					'! 3) Type /upd anytime to install updates manually.',
 				]
 			elif arg == 'on':
 				_upd_set_off(False)
 				_gh_hold[0] = 0
+				try:
+					gp = _gh_path()
+					if gp and os.path.isfile(gp):
+						os.remove(gp)
+				except Exception:
+					pass
 				rep = {}
 				with _gh_lock:
 					_uaio_gh_check(force=False, report=rep)
-				if rep.get('avail'):
+				applied = rep.get('applied') or []
+				if applied:
+					part = ', '.join(applied)
 					ulines = [
-						'! 1) Update notices: ON. Update is available.',
-						'! 2) Type /upd in search box to install.',
-						'! 3) Type \\skip in search box to skip it.',
+						f'! 1) Automatic updates: ON. Updated: {part}.',
+						'! 2) Changes take effect on next search.',
+					]
+				elif rep.get('ok'):
+					ulines = [
+						'! 1) Automatic updates: ON.',
+						'! 2) Already up to date.',
 					]
 				else:
 					ulines = [
-						'! 1) Update notices: ON.',
-						'! 2) Updates install only when you run /upd.',
+						'! 1) Automatic updates: ON.',
+						'! 2) Could not reach update server right now; will retry automatically.',
 					]
 			else:
 				_gh_hold[0] = 0
@@ -3525,11 +3528,24 @@ class aio(object):
 				ver = f' (v{pv})' if pv else ''
 				for idx, txt in enumerate((
 					f'! 1) !AiO! update available{ver}.',
-					'! 2) Nothing installs without your consent.',
-					'! 3) Type /upd in search box to install.',
-					'! 4) Type \\skip in search box to hide this notice.',
+					'! 2) Type /upd in search box to install.',
+					'! 3) Type \\skip in search box to hide this notice.',
 				)):
 					_emit_sys(txt, engine_url='! Update', pub_date=9999999996 - idx)
+			elif not _upd_disabled() and (_UAIO_PKG_URL or _UAIO_GH_HOSTS):
+				try:
+					now_t = time.time()
+					if now_t >= max(_gh_hold[0], _gh_read()[0]):
+						def _bg_upd():
+							if _gh_lock.acquire(blocking=False):
+								try:
+									if time.time() >= max(_gh_hold[0], _gh_read()[0]):
+										_uaio_gh_check(force=False)
+								finally:
+									_gh_lock.release()
+						threading.Thread(target=_bg_upd, daemon=True).start()
+				except Exception:
+					pass
 		dht_only = False
 		dht_only = bool(re.search(r'(?:^|\s)[/\\]\s*S(?=\s|$)', what_decoded, re.IGNORECASE))
 		if dht_only:
@@ -3622,10 +3638,10 @@ class aio(object):
 			_hl(f"/S - DHT search only (paid: 1 cent per request) — {site}", site)
 			_hl(f"/K=KEY - Save the paid DHT key (kept in AiO_DHT.key) — {site}", site)
 			_hl(f"/K - Show the saved key, or where to buy one: {site}", site)
-			_hl("/upd - Install available update")
+			_hl("/upd - Check and install updates now")
 			_hl("/skip - Skip current update notice")
-			_hl("/upd=off - Disable update notices")
-			_hl("/upd=on - Enable update notices")
+			_hl("/upd=off - Disable automatic updates")
+			_hl("/upd=on - Enable automatic updates")
 			_hl(f"Trackers (1-{len(self.usites)}):")
 			for uni_num, u in enumerate(self.usites):
 				warn = ''

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12",
+  "updated": "2026-12-18",
   "trackers": [
     { "name": "16Magnet", "url": "https://16mag.net/", "desc": "General public torrent and magnet index." },
     { "name": "AcademicTorrents", "url": "https://academictorrents.com", "desc": "Academic datasets, papers, and scientific media." },
@@ -28,6 +28,7 @@
     { "name": "LimeTorrents", "url": "https://www.limetorrents.fun", "desc": "General public torrent index." },
     { "name": "LinuxTracker", "url": "https://linuxtracker.org", "desc": "Official Linux and BSD distribution ISOs." },
     { "name": "MagnetCat", "url": "https://clmclm.com", "desc": "Multilingual magnet and DHT search index." },
+    { "name": "MagnetDL", "url": "https://magnetdl.co/", "desc": "General public torrent and magnet search engine." },
     { "name": "MagnetDownload", "url": "https://www.magnetdownload.com", "desc": "General magnet link search engine." },
     { "name": "MagnetHome", "url": "http://magnet.home.kg/", "desc": "General movies, series, and software magnets." },
     { "name": "Megapeer", "url": "https://megapeer.vip/", "desc": "Russian-language movies, TV, games, and software." },
