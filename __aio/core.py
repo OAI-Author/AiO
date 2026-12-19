@@ -68,6 +68,9 @@ def _ssl_ctx(insecure=False):
 		c = _ssl_ctx_cache[idx]
 		if c is None:
 			c = ssl.create_default_context()
+			_sf = getattr(ssl, 'VERIFY_X509_STRICT', 0)
+			if _sf:
+				c.verify_flags &= ~_sf
 			if insecure:
 				c.check_hostname = False
 				c.verify_mode = ssl.CERT_NONE
@@ -1784,7 +1787,7 @@ class UniversalEngine:
 _UAIO_FMT = 'aio/1'
 _UAIO_ADC = 4
 _UAIO_CFG_REV = 1797643829
-_UAIO_CORE_REV = 1797644946
+_UAIO_CORE_REV = 1797665230
 _UAIO_BLOB = 'Config.aio'
 _UAIO_KEY = 'AiO_DHT.key'
 _UAIO_PKG_URL = _INIT_PKG_URL or 'https://aio-worker2.workacc2026-oai.workers.dev'
