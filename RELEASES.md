@@ -4,38 +4,38 @@ Every plugin release distributed through `worker2` (`/plugin/*`) is built from t
 
 ## Current Release
 
-- **Plugin version (`pv`):** `1.4.0`
+- **Plugin version (`pv`):** `1.5.0`
 - **Loader revision (`loader_rev`):** `1797415553`
-- **Core revision (`core_rev`):** `1797562386`
-- **Config version (`cfg_v` / `cfg_rev`):** `96c37e9ba665` / `1797442522` (`72` sites)
+- **Core revision (`core_rev`):** `1797644946`
+- **Config version (`cfg_v` / `cfg_rev`):** `50a28e69f397` / `1797643829` (`72` sites)
 
 | File | Bytes | SHA-256 | Signature |
 | --- | ---: | --- | --- |
-| `aio.py` | 27453 | `bb8a2164c7cd533318e5a90928c24937353aad0454d4453eadcfc4023d5e0131` | `aio.py.sig` / `manifest.json:loader_sig` |
-| `__aio/core.py` | 115383 | `3ac4f9052251bed262be567058c55799816acab52d710d2035915ebe7a27338c` | `__aio/core.py.sig` / `manifest.json:core_sig` |
-| `Config.aio` | 70620 | `1399fd7d1d6e9bc3ba292ea2c7675f0b36fd83940b76254da01037d90d61ead4` | `__aio/Config.aio.sig` / `manifest.json:cfg_sig` |
+| `aio.py` | 27766 | `7d5eebecc8572cc1b86565dd83e63d8f9134ff32f363333115c282a3d6ee881e` | `aio.py.sig` / `manifest.json:loader_sig` |
+| `__aio/core.py` | 115740 | `b7d2f6945b18a742f37b287e1103533296e072626393e48c7b17602496cc965d` | `__aio/core.py.sig` / `manifest.json:core_sig` |
+| `Config.aio` | 71007 | `f3f5a185ffba35f6d4e9c3c573131eeab78c999e91a32ccfba5c98c20f9308ad` | `__aio/Config.aio.sig` / `manifest.json:cfg_sig` |
 
 ## Manifest (`GET /plugin/manifest.json`)
 
 ```json
 {
   "format": "aio-pkg/1",
-  "pv": "1.4.0",
+  "pv": "1.5.0",
   "loader_rev": 1797415553,
-  "loader_sha": "bb8a2164c7cd533318e5a90928c24937353aad0454d4453eadcfc4023d5e0131",
-  "loader_bytes": 27453,
-  "loader_sig": "a4Mc1fDXuXrU0UXlfSbZk4OalYycPfQ68763AjkbXRJCDeFhiXdnw5H11s0LtgD83/CoLxVUgUePG36nmS/Mv2P1jNkRO/0Wr1KsrXz9MyYvXfyiZM38QXURTFxo3mEjs9WNocehidGcfhfGHUKA9T4rPG2A/YjtR+68vMAUXkBIH6u2W9JUO2ou2scWLd8i0F/RaZTNEga3qcEDbnn8+RdijPIJyckWinchWRj/iz0IYoORcwMDO2HRKooTle5RG2R7Z05Rfa+YOrPIp6cFLH5zAB5pY0i+IjO8HUMv4buNm4+O9hVuxBbUjd2mzpCvpmkgvTxGELnDVXV8pLnXVw==",
-  "core_rev": 1797562386,
-  "core_sha": "3ac4f9052251bed262be567058c55799816acab52d710d2035915ebe7a27338c",
-  "core_bytes": 115383,
-  "core_sig": "dPxvByUUJTemew+zHml6IQ2OZnor9E/vTt+VygMMqzWZmAd5FcdLs+Ji7SWHhd5EajaqTLuzKnVdVSiNzQjGGvMp7uPZwJ8Aj76KJ2M4EA9Mwfd9D+04UN348NiwICDL7Z57z6RBPs+7LAy3rqsZnFlgEksUOSr0jTyh/0SvhEypa0Fp2XQ8OjyDEUkBgGNU/h/tH7sDk84duNUApEmkybQMQFDeUnc366TrUPQBncoK0fUhXQVffNEeSHb6KCNcf28k556rekpkzvO889Ekz+U1Ao2upep+YOoN5IF8A7TJOOuohiRGO/amYjXOmZbxDY89dMJNIGYK4ZycIcsFXA==",
-  "cfg_v": "96c37e9ba665",
-  "cfg_rev": 1797442522,
-  "cfg_sha": "1399fd7d1d6e9bc3ba292ea2c7675f0b36fd83940b76254da01037d90d61ead4",
+  "loader_sha": "7d5eebecc8572cc1b86565dd83e63d8f9134ff32f363333115c282a3d6ee881e",
+  "loader_bytes": 27766,
+  "loader_sig": "kYqhwKfZXj9r2wcZbwzri4veJuIaeuPN58vgXC1LZ0BQyZM3k4IRNeNVOwGgXkCNjtKml+Kdwooxh48vKCdFeDFYJ3TjUac6r+LeANxz7YZXpjIZmPOF7DaFQW/kh4r33lUU8wmKlCnYXMP7ucrPqES8WRAy5WqO1qWqFXzuTO6VEYAQMS62DzQxKtnlljCQBZMWXwrl7nLFGxX5du6Iz7KCxGVe8FbQl5rAXatA0DAAKJd5y6bYS0enXzYco2XDTtRqg1tvXW3qChRV8IJrqx+DYsMKTXctbphg8XbfBrMI+P8WJ1xhzY3FePhxhGDmtFvGvy1Bge5RnvJd/MeMCQ==",
+  "core_rev": 1797644946,
+  "core_sha": "b7d2f6945b18a742f37b287e1103533296e072626393e48c7b17602496cc965d",
+  "core_bytes": 115740,
+  "core_sig": "A0p/aEj4HwcpQImi2JVjSuLCluQYy+mhUIQaKp5F9Xd4mPMGTftdr2GuHwaRO2XB698lnQMXSAOS/yWZV5280iWQ4UHon4xuD5UWl1Ix6oAor73omHL+clb0tRpCETNo4vZeCywVf9ZIRNM+PUrJsBb2ub4ksTMnicwFb+cpks/EpFdOFNaT7CCVqk4qkm2mrgS5YqCXIGMi6wGrJrsNzUA1mXUopay+KoMLsdvm9kx0dxcG9/7Wzj3fH76I83SZrO7Xi3s2haOLTp0/lo74UwrKNnNhf7n60okDHtmRYg5d1V076cozFs6k9xqDYAkzodHoifzuCEXAsEo6MzycSw==",
+  "cfg_v": "50a28e69f397",
+  "cfg_rev": 1797643829,
+  "cfg_sha": "f3f5a185ffba35f6d4e9c3c573131eeab78c999e91a32ccfba5c98c20f9308ad",
   "cfg_adc": 4,
   "cfg_sites": 72,
-  "cfg_sig": "SARAgSM8CvPAugoUahw8CDpiGiIsqL2xu6a3TfqMavNFZcoWrZkrYOheeQppXLHbQZpECHkLQCcq7C57oHr9GeW559w+t5EfcWMituJj3373PM9zyW18ROICYfBXSb0N52KN3ZXh3gO3X034FWCk1wcnWWWHLBhlb7yBk1KVctflRGy15DnmfnxY7cmQ2KAt0zotGcMpuOtXoXjJoDgiIk7zsbZSDWsOlb1FNpzE19lrYIcSREMQS2ysyoh0KOMIvuvj9MeeUFg/QgML3RZGhXOXfGIHDEI5B3sAkw7b8mFwFxx+ZHHrKdN9o14GebVfF7yFD34Eo+lzlKC+mMuq/w==",
-  "sig": "UIK9mdYZmW/KDnTEo7v+m8zjXdXqrvXk2jUGTI3sqOtdnICsROsQfLi/C7sM+bxVg834nhVkVQXMVsOvOW1DTCapE9q5aKdhJehMiTqNIh0KteKVxgTx6PmOVhtUfag+7WzSoKu4BsRa/jMNYGtZQ2SIGAeXZAmUWJITyRAt84GmPRkoDYdre3UifYGoWd4b8m8u+OQOs4Tr+50f6OyfVd6Wx9adovlbTUhQP6uxAmnowVAf2sWoAKfHUXa9HjHbA/Poq8jaOv6boSyvhlpFjk1Y71SVXfXCkxLL19gRXfnxn+WBkgOr5oaM3RhD55FWXXR9/db22lvBARJF+SKs/g=="
+  "cfg_sig": "RAHysWaM02ixh3OoHVLGtvO1ks7uLlGc4lJjCnWgjFcIBBQnQjgTaD9arIVAlKb10j4YT29YXQ8DeWnsb4ZrB6SCSkRhu0/kQq14FfGSAYJlUwl9vNfZiLrdL5IwTS5iEKYO+sS68krI68M6ec8adz6ajUDfYjlxMh+lKbRg3/DzAp4XrKrFUNo5Ka8t69kxFeyh3hG0i8FGRnEdT5nLpM//i0gAqcD2ly/tcWsij3FD2yNoxmL8BnmiY1uzEzpc5yNitX5Aa61c3D/sra2LeeqIASf2A3fSLiBF8ajBQ1RiacYV4kmP0NeH5uIrw4xiTa2mH1ldCLbrHm7dvCqVZQ==",
+  "sig": "aa9YZO2TUn5wBo4AFLHqnazc1cHv9Fi8ZSa3LUYAWXeP2aRmnniNtbVNnoqb1fy7FZ6r8x3bOchNr1UyaXTUpQbSmGD8FGL7tsNq/zLFbIDfSj/zT7LhdLvl2kVLDLV+kkGLv5K11AARqomlb/+IH9fUfc6N/Oi7158jvVCwQ7Emta7MRUK6UjZ5ZMmd27ror7vTYW2gOS6EhowbU3ALnF2ECQ7kQSYoyxnVvuSo4dqY75ZCqxMhyL4CQ07qCG1PKjxEjCgFGufY9uO4rRyA/en3HnnTSYedTJotTkxMQk4jskHWy5wm1+v2ePDEOTs5ihln7gX/mL1fMcFzPEwKLA=="
 }
 ```
 

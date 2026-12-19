@@ -1,4 +1,4 @@
-#VERSION: 1.4.0
+#VERSION: 1.5.0
 #NAME: !AiO!
 #DESCRIPTION: DHT + descriptive sites, deduplicated
 #AUTHOR: Alexey Efimov
@@ -514,7 +514,15 @@ def _apply_auto_updates(m, base, now):
 	except Exception:
 		rcfg = 0
 
-	need_loader = rloader > _local_loader_rev()
+	lrev_loc = _local_loader_rev()
+	lsha_srv = str(m.get('loader_sha', '') or '').lower()
+	cur_lsha = ''
+	try:
+		with open(os.path.abspath(__file__), 'rb') as f:
+			cur_lsha = hashlib.sha256(f.read()).hexdigest()
+	except Exception:
+		pass
+	need_loader = rloader > lrev_loc or (rloader == lrev_loc and bool(lsha_srv) and bool(cur_lsha) and lsha_srv != cur_lsha)
 	need_core = rcore > _local_core_rev()
 	need_cfg = rcfg > _local_cfg_rev()
 	if not (need_loader or need_core or need_cfg):

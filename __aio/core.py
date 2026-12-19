@@ -1783,8 +1783,8 @@ class UniversalEngine:
 
 _UAIO_FMT = 'aio/1'
 _UAIO_ADC = 4
-_UAIO_CFG_REV = 1797442522
-_UAIO_CORE_REV = 1797562386
+_UAIO_CFG_REV = 1797643829
+_UAIO_CORE_REV = 1797644946
 _UAIO_BLOB = 'Config.aio'
 _UAIO_KEY = 'AiO_DHT.key'
 _UAIO_PKG_URL = _INIT_PKG_URL or 'https://aio-worker2.workacc2026-oai.workers.dev'
@@ -2395,7 +2395,7 @@ def _core_sha_local():
 	except Exception:
 		return ''
 
-def _uaio_core_try(m, base):
+def _uaio_core_try(m, base, force=False):
 	try:
 		rrev = int(m.get('core_rev', 0) or 0)
 	except Exception:
@@ -2411,7 +2411,7 @@ def _uaio_core_try(m, base):
 	except Exception:
 		lrev = _UAIO_CORE_REV
 	lsha = str(meta.get('sha', '') or '') or _core_sha_local()
-	if rrev <= lrev:
+	if rrev < lrev or (not force and rrev == lrev):
 		return ''
 	raw = _uaio_http(base + '/plugin/core.py', timeout=20)
 	if not raw or hashlib.sha256(raw).hexdigest() != rsha or not _verify_sig(raw, rsig):
@@ -2461,7 +2461,7 @@ def _uaio_core_try(m, base):
 
 	return rsha[:12]
 
-def _uaio_loader_try(m, base):
+def _uaio_loader_try(m, base, force=False):
 	try:
 		rrev = int(m.get('loader_rev', 0) or 0)
 	except Exception:
@@ -2481,7 +2481,7 @@ def _uaio_loader_try(m, base):
 		lrev = int(mrev.group(1)) if mrev else 0
 	except Exception:
 		return ''
-	if rrev <= lrev or rsha == lsha:
+	if rrev < lrev or (not force and rsha == lsha):
 		return ''
 	raw = _uaio_http(base + '/plugin/aio.py', timeout=15)
 	if not raw or hashlib.sha256(raw).hexdigest() != rsha or not _verify_sig(raw, rsig):
@@ -2519,7 +2519,7 @@ def _uaio_loader_try(m, base):
 
 	return rsha[:12]
 
-def _uaio_apply_cfg(raw, rv, rrev, rsha, rsig, lv, lrev):
+def _uaio_apply_cfg(raw, rv, rrev, rsha, rsig, lv, lrev, force=False):
 	if not _verify_sig(raw, rsig):
 		return ''
 	doc = _uaio_valid_cfg(raw)
@@ -2533,7 +2533,7 @@ def _uaio_apply_cfg(raw, rv, rrev, rsha, rsig, lv, lrev):
 		doc_rev = int(doc.get('rev', 0) or 0)
 	except Exception:
 		doc_rev = 0
-	if doc_rev < 1 or doc_rev != rrev or (lrev > 0 and doc_rev <= lrev):
+	if doc_rev < 1 or doc_rev != rrev or (lrev > 0 and (doc_rev < lrev if force else doc_rev <= lrev)):
 		return ''
 	if not _uaio_write_cfg(raw, rsig):
 		return ''
@@ -2592,7 +2592,7 @@ def _uaio_gh_try(force=False, report=None):
 						l_lsha = hashlib.sha256(lf.read()).hexdigest()
 				except Exception:
 					pass
-				need_loader = r_lrev > l_lrev and (not l_lsha or r_lsha != l_lsha)
+				need_loader = r_lrev > l_lrev or (r_lrev == l_lrev and bool(r_lsha) and bool(l_lsha) and r_lsha != l_lsha)
 				try:
 					r_crev = int(m.get('core_rev', 0) or 0)
 				except Exception:
@@ -2615,7 +2615,7 @@ def _uaio_gh_try(force=False, report=None):
 					radc = 0
 				rsha = str(m.get('cfg_sha', '') or '')
 				rsig = str(m.get('cfg_sig', '') or '')
-				need_cfg = len(rv) == 12 and 1 <= radc <= _UAIO_ADC and rrev > 0 and (rrev > lrev if lrev > 0 else rrev >= _UAIO_CFG_REV)
+				need_cfg = len(rv) == 12 and 1 <= radc <= _UAIO_ADC and rrev > 0 and ((rrev >= lrev if lrev > 0 else rrev >= _UAIO_CFG_REV) if force else (rrev > lrev if lrev > 0 else rrev >= _UAIO_CFG_REV))
 				info = {'pv': str(m.get('pv', '')), 'loader_rev': r_lrev, 'core_rev': r_crev, 'cfg_rev': rrev, 'at': time.time()}
 				if not force and _is_upd_skipped(info):
 					_upd_avail_set(False)
@@ -2623,9 +2623,9 @@ def _uaio_gh_try(force=False, report=None):
 						report['ok'] = True
 					return True, ''
 				applied = []
-				if _uaio_loader_try(m, b):
+				if _uaio_loader_try(m, b, force=force):
 					applied.append('aio.py')
-				if _uaio_core_try(m, b):
+				if _uaio_core_try(m, b, force=force):
 					applied.append('core.py')
 				elif int(l_meta.get('rev', 0) or 0) < l_crev and os.path.isfile(os.path.join(_PKG_DIR, 'core.py')):
 					try:
@@ -2636,7 +2636,7 @@ def _uaio_gh_try(force=False, report=None):
 					except Exception:
 						pass
 				ico_p = os.path.join(_AIO_DIR, 'aio.ico')
-				if not os.path.isfile(ico_p):
+				if force or not os.path.isfile(ico_p):
 					iraw = _uaio_http(b + '/plugin/aio.ico', timeout=8)
 					if iraw and len(iraw) <= 262144 and iraw[:4] == b'\x00\x00\x01\x00':
 						_uaio_atomic_write(ico_p, iraw)
@@ -2644,7 +2644,7 @@ def _uaio_gh_try(force=False, report=None):
 				if need_cfg:
 					craw = _uaio_http(b + '/plugin/' + _UAIO_BLOB, timeout=20)
 					if craw:
-						res = _uaio_apply_cfg(craw, rv, rrev, rsha, rsig, lv, lrev)
+						res = _uaio_apply_cfg(craw, rv, rrev, rsha, rsig, lv, lrev, force=force)
 						if res:
 							applied.append('Config.aio')
 				_upd_avail_set(False)
@@ -2679,7 +2679,7 @@ def _uaio_gh_try(force=False, report=None):
 		radc = int(meta.get('adc', 0) or 0)
 	except:
 		radc = 0
-	need_cfg = len(rv) == 12 and 1 <= radc <= _UAIO_ADC and rrev > 0 and (rrev > lrev if lrev > 0 else rrev >= _UAIO_CFG_REV)
+	need_cfg = len(rv) == 12 and 1 <= radc <= _UAIO_ADC and rrev > 0 and ((rrev >= lrev if lrev > 0 else rrev >= _UAIO_CFG_REV) if force else (rrev > lrev if lrev > 0 else rrev >= _UAIO_CFG_REV))
 	if not need_cfg:
 		_upd_avail_set(False)
 		_upd_skip_clear()
@@ -2697,7 +2697,7 @@ def _uaio_gh_try(force=False, report=None):
 		return False, ''
 	sha = str(meta.get('sha', '') or '')
 	sig = str(meta.get('sig', '') or '')
-	res = _uaio_apply_cfg(raw, rv, rrev, sha, sig, lv, lrev)
+	res = _uaio_apply_cfg(raw, rv, rrev, sha, sig, lv, lrev, force=force)
 	if res:
 		_upd_avail_set(False)
 		_upd_skip_clear()
