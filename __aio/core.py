@@ -1786,7 +1786,7 @@ class UniversalEngine:
 
 _UAIO_FMT = 'aio/1'
 _UAIO_ADC = 4
-_UAIO_CFG_REV = 1797643829
+_UAIO_CFG_REV = 1797753869
 _UAIO_CORE_REV = 1797665230
 _UAIO_BLOB = 'Config.aio'
 _UAIO_KEY = 'AiO_DHT.key'

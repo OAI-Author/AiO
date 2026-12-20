@@ -1,4 +1,4 @@
-#VERSION: 1.6.0
+#VERSION: 1.6.1
 #NAME: !AiO!
 #DESCRIPTION: DHT + descriptive sites, deduplicated
 #AUTHOR: Alexey Efimov
