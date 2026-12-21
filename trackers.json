@@ -1,372 +1,79 @@
-[
-  {
-    "key": "mag16",
-    "name": "16Magnet",
-    "site": "https://16mag.net/"
-  },
-  {
-    "key": "d97",
-    "name": "97D",
-    "site": "https://97d.org/"
-  },
-  {
-    "key": "academic",
-    "name": "AcademicTorrents",
-    "site": "https://academictorrents.com"
-  },
-  {
-    "key": "acgrip",
-    "name": "ACGRip",
-    "site": "https://acg.rip"
-  },
-  {
-    "key": "anibt",
-    "name": "Anibt",
-    "site": "https://anibt.net"
-  },
-  {
-    "key": "anilibria",
-    "name": "AniLibria",
-    "site": "https://anilibria.top"
-  },
-  {
-    "key": "animetosho",
-    "name": "AnimeTosho",
-    "site": "https://animetosho.org"
-  },
-  {
-    "key": "anirena",
-    "name": "AniRena",
-    "site": "https://www.anirena.com/"
-  },
-  {
-    "key": "apache",
-    "name": "ApacheTorrent",
-    "site": "https://apachetorrents.com"
-  },
-  {
-    "key": "audiobookbay",
-    "name": "AudioBookBay",
-    "site": "https://audiobookbay.lu"
-  },
-  {
-    "key": "bangumi",
-    "name": "Bangumi",
-    "site": "https://bangumi.moe/"
-  },
-  {
-    "key": "bigfang",
-    "name": "BigFanGroup",
-    "site": "https://www.freebfg.org/"
-  },
-  {
-    "key": "bitsearch",
-    "name": "BitSearch",
-    "site": "https://bitsearch.eu"
-  },
-  {
-    "key": "blueroms",
-    "name": "BlueRoms",
-    "site": "https://www.blueroms.ws"
-  },
-  {
-    "key": "byrut",
-    "name": "ByRutGame",
-    "site": "https://byrutgame.org/"
-  },
-  {
-    "key": "crackingpatching",
-    "name": "CrackingPatching",
-    "site": "https://crackingpatching.com/"
-  },
-  {
-    "key": "dmhy",
-    "name": "DMHY",
-    "site": "https://share.dmhy.org"
-  },
-  {
-    "key": "ehentai",
-    "name": "E-Hentai",
-    "site": "https://e-hentai.org/"
-  },
-  {
-    "key": "ebookbay",
-    "name": "EBookBay",
-    "site": "http://ebb.la"
-  },
-  {
-    "key": "elite",
-    "name": "EliteTorrent",
-    "site": "https://www.elitetorrent.wf/"
-  },
-  {
-    "key": "filemood",
-    "name": "FileMood",
-    "site": "https://filemood.com/"
-  },
-  {
-    "key": "freejavtorrent",
-    "name": "Free JAV Torrent",
-    "site": "https://www.freejavtorrent.com"
-  },
-  {
-    "key": "internetarchive",
-    "name": "Internet Archive",
-    "site": "https://archive.org"
-  },
-  {
-    "key": "kickass",
-    "name": "Kickass",
-    "site": "https://thekat.info/"
-  },
-  {
-    "key": "knaben",
-    "name": "Knaben",
-    "site": "https://knaben.org"
-  },
-  {
-    "key": "lime",
-    "name": "LimeTorrents",
-    "site": "https://www.limetorrents.fun"
-  },
-  {
-    "key": "linuxtracker",
-    "name": "LinuxTracker",
-    "site": "https://linuxtracker.org"
-  },
-  {
-    "key": "magnetcat",
-    "name": "MagnetCat",
-    "site": "https://clmclm.com"
-  },
-  {
-    "key": "magnetdl",
-    "name": "MagnetDL",
-    "site": "https://magnetdl.co/"
-  },
-  {
-    "key": "magnetdownload",
-    "name": "MagnetDownload",
-    "site": "https://www.magnetdownload.com"
-  },
-  {
-    "key": "magnethome",
-    "name": "MagnetHome",
-    "site": "http://magnet.home.kg/"
-  },
-  {
-    "key": "megapeer",
-    "name": "Megapeer",
-    "site": "https://megapeer.vip/"
-  },
-  {
-    "key": "mikan",
-    "name": "Mikan",
-    "site": "https://mikanani.me"
-  },
-  {
-    "key": "mixtapetorrent",
-    "name": "MixtapeTorrent",
-    "site": "http://www.mixtapetorrent.com"
-  },
-  {
-    "key": "myporn",
-    "name": "Myporn",
-    "site": "https://myporn.club/"
-  },
-  {
-    "key": "neko",
-    "name": "NekoBT",
-    "site": "https://nekobt.to/"
-  },
-  {
-    "key": "nipponsei",
-    "name": "Nipponsei",
-    "site": "https://nipponsei.minglong.org/"
-  },
-  {
-    "key": "nnmclub",
-    "name": "NNMClub",
-    "site": "https://nnmclub.to/"
-  },
-  {
-    "key": "nyaa",
-    "name": "NyaaSi",
-    "site": "https://nyaa.si"
-  },
-  {
-    "key": "pandacd",
-    "name": "PandaCD",
-    "site": "https://pandacd.io/"
-  },
-  {
-    "key": "pctorg",
-    "name": "PCTorrents",
-    "site": "https://pc-torrents.games/"
-  },
-  {
-    "key": "plugintorrent",
-    "name": "PluginTorrent",
-    "site": "https://plugintorrent.com/"
-  },
-  {
-    "key": "pornotorrent",
-    "name": "PornoTorrent",
-    "site": "https://pornotorrent.com.br/"
-  },
-  {
-    "key": "pornrips",
-    "name": "PornRips",
-    "site": "https://pornrips.to/"
-  },
-  {
-    "key": "pornxlab",
-    "name": "PornXLab",
-    "site": "https://www.pornxlab.com"
-  },
-  {
-    "key": "rede",
-    "name": "RedeTorrent",
-    "site": "https://redestorrents.com"
-  },
-  {
-    "key": "rintor",
-    "name": "Rintor",
-    "site": "https://rintor.net/"
-  },
-  {
-    "key": "rutor",
-    "name": "Rutor",
-    "site": "https://rutor.info/"
-  },
-  {
-    "key": "shana",
-    "name": "ShanaProject",
-    "site": "https://shanaproject.com/"
-  },
-  {
-    "key": "sktorrent",
-    "name": "SkTorrent",
-    "site": "https://sktorrent.eu"
-  },
-  {
-    "key": "snowfl",
-    "name": "Snowfl",
-    "site": "https://snowfl.com/"
-  },
-  {
-    "key": "sosulki",
-    "name": "Sosulki",
-    "site": "https://sosulka.bosk.cc/"
-  },
-  {
-    "key": "subs",
-    "name": "SubsPlease",
-    "site": "https://subsplease.org/"
-  },
-  {
-    "key": "sukebei",
-    "name": "Sukebei",
-    "site": "https://sukebei.nyaa.si"
-  },
-  {
-    "key": "therarbg",
-    "name": "TheRARBG",
-    "site": "https://therarbg.to/"
-  },
-  {
-    "key": "tokyotosho",
-    "name": "TokyoTosho",
-    "site": "https://www.tokyotosho.se/"
-  },
-  {
-    "key": "torrent9",
-    "name": "Torrent9",
-    "site": "https://www7.torrent9.to"
-  },
-  {
-    "key": "torrentby",
-    "name": "TorrentBy",
-    "site": "https://torrent.by"
-  },
-  {
-    "key": "tdd",
-    "name": "TorrentDownload",
-    "site": "https://www.torrentdownload.info"
-  },
-  {
-    "key": "tdl",
-    "name": "TorrentDownloads",
-    "site": "https://www.torrentdownloads.pro/"
-  },
-  {
-    "key": "tgx",
-    "name": "TorrentGalaxy",
-    "site": "https://torrentgalaxy.online"
-  },
-  {
-    "key": "kitty",
-    "name": "TorrentKitty",
-    "site": "https://torrentkitty.cam/"
-  },
-  {
-    "key": "torrentmac",
-    "name": "TorrentMac",
-    "site": "https://www.torrentmac.net/"
-  },
-  {
-    "key": "tsome",
-    "name": "TorrentSome",
-    "site": "https://torrentsome277.com/"
-  },
-  {
-    "key": "torrenttip",
-    "name": "TorrentTip",
-    "site": "https://torrenttip257.top/"
-  },
-  {
-    "key": "tpb",
-    "name": "TPB",
-    "site": "https://thepiratebay.org/"
-  },
-  {
-    "key": "u3c3",
-    "name": "U3C3",
-    "site": "https://u3c3.com/"
-  },
-  {
-    "key": "vstorrent",
-    "name": "VSTorrent",
-    "site": "https://vstorrent.org/"
-  },
-  {
-    "key": "vsttor",
-    "name": "VSTorrentz",
-    "site": "https://vsttorrentz.net/"
-  },
-  {
-    "key": "worldtor",
-    "name": "WorldTorrent",
-    "site": "https://www.darkfox8.cc/"
-  },
-  {
-    "key": "xxxclub",
-    "name": "XXXClub",
-    "site": "https://xxxclub.to"
-  },
-  {
-    "key": "xxxtor",
-    "name": "xxxtor",
-    "site": "https://xxxtor.com"
-  },
-  {
-    "key": "yts",
-    "name": "YTS",
-    "site": "https://yts.bz/"
-  },
-  {
-    "key": "zamunda",
-    "name": "Zamunda",
-    "site": "https://zamunda.life/"
-  }
-]
+{
+  "updated": "2026-12-21",
+  "trackers": [
+    {"name": "16Magnet", "url": "https://16mag.net/", "desc": "General public torrent and magnet index."},
+    {"name": "97D", "url": "https://97d.org/", "desc": "Asian and international adult media torrent index (18+)."},
+    {"name": "AcademicTorrents", "url": "https://academictorrents.com", "desc": "Academic datasets, papers, and scientific media."},
+    {"name": "ACGRip", "url": "https://acg.rip", "desc": "Anime, manga, and ACG fansub releases."},
+    {"name": "Anibt", "url": "https://anibt.net", "desc": "Anime and East Asian video torrents."},
+    {"name": "AniLibria", "url": "https://anilibria.top", "desc": "Russian-voiced anime releases."},
+    {"name": "AnimeTosho", "url": "https://animetosho.org", "desc": "Automated anime release aggregator and mirror."},
+    {"name": "AniRena", "url": "https://www.anirena.com/", "desc": "Anime, manga, and Asian music torrents."},
+    {"name": "ApacheTorrent", "url": "https://apachetorrents.com", "desc": "General movies, TV, and software magnets."},
+    {"name": "AudioBookBay", "url": "https://audiobookbay.lu", "desc": "Unabridged audiobooks and spoken-word releases."},
+    {"name": "Bangumi", "url": "https://bangumi.moe/", "desc": "Chinese anime fansub and raw release index."},
+    {"name": "BigFanGroup", "url": "https://www.freebfg.org/", "desc": "Russian-dubbed movies, series, and general torrents."},
+    {"name": "BitSearch", "url": "https://bitsearch.eu", "desc": "Large general DHT and public torrent search engine."},
+    {"name": "BlueRoms", "url": "https://www.blueroms.ws", "desc": "Console ROMs, ISOs, and retro gaming releases."},
+    {"name": "ByRutGame", "url": "https://byrutgame.org/", "desc": "PC games and repacks."},
+    {"name": "CrackingPatching", "url": "https://crackingpatching.com/", "desc": "Windows software and utilities."},
+    {"name": "DMHY", "url": "https://share.dmhy.org", "desc": "Chinese and Japanese anime, manga, and ACG fansub releases."},
+    {"name": "E-Hentai", "url": "https://e-hentai.org/", "desc": "Doujinshi, manga, and artbook archives (18+)."},
+    {"name": "EBookBay", "url": "http://ebb.la", "desc": "E-books, manuals, and digital magazines."},
+    {"name": "EliteTorrent", "url": "https://www.elitetorrent.wf/", "desc": "Spanish-language movies and TV series."},
+    {"name": "FileMood", "url": "https://filemood.com/", "desc": "General public torrent and magnet index."},
+    {"name": "Free JAV Torrent", "url": "https://www.freejavtorrent.com", "desc": "Adult JAV releases (18+)."},
+    {"name": "Internet Archive", "url": "https://archive.org", "desc": "Public-domain books, films, audio, and software archives."},
+    {"name": "Kickass", "url": "https://thekat.info/", "desc": "General movies, TV, music, games, and software."},
+    {"name": "Knaben", "url": "https://knaben.org", "desc": "Multi-source public torrent and magnet metasearch index."},
+    {"name": "LimeTorrents", "url": "https://www.limetorrents.fun", "desc": "General public torrent index."},
+    {"name": "LinuxTracker", "url": "https://linuxtracker.org", "desc": "Official Linux and BSD distribution ISOs."},
+    {"name": "MagnetCat", "url": "https://clmclm.com", "desc": "Multilingual magnet and DHT search index."},
+    {"name": "MagnetDL", "url": "https://magnetdl.co/", "desc": "General public torrent and magnet search engine."},
+    {"name": "MagnetDownload", "url": "https://www.magnetdownload.com", "desc": "General magnet link search engine."},
+    {"name": "MagnetHome", "url": "http://magnet.home.kg/", "desc": "General movies, series, and software magnets."},
+    {"name": "Megapeer", "url": "https://megapeer.vip/", "desc": "Russian-language movies, TV, games, and software."},
+    {"name": "Mikan", "url": "https://mikanani.me", "desc": "Chinese anime RSS and fansub tracker."},
+    {"name": "MixtapeTorrent", "url": "http://www.mixtapetorrent.com", "desc": "Free hip-hop and independent mixtapes."},
+    {"name": "Myporn", "url": "https://myporn.club/", "desc": "Adult video torrents (18+)."},
+    {"name": "NekoBT", "url": "https://nekobt.to/", "desc": "Anime and manga torrents."},
+    {"name": "Nipponsei", "url": "https://nipponsei.minglong.org/", "desc": "Anime soundtracks and Japanese music releases."},
+    {"name": "NNMClub", "url": "https://nnmclub.to/", "desc": "Large Russian-language general and lossless media tracker."},
+    {"name": "NyaaSi", "url": "https://nyaa.si", "desc": "Leading East Asian anime, manga, and music tracker."},
+    {"name": "PandaCD", "url": "https://pandacd.io/", "desc": "Lossless music, FLAC albums, and discographies."},
+    {"name": "PCTorrents", "url": "https://pc-torrents.games/", "desc": "PC games and repacks."},
+    {"name": "PluginTorrent", "url": "https://plugintorrent.com/", "desc": "Audio plugins, VST instruments, and DAW tools."},
+    {"name": "PornoTorrent", "url": "https://pornotorrent.com.br/", "desc": "Adult video torrents (18+)."},
+    {"name": "PornRips", "url": "https://pornrips.to/", "desc": "Adult video release index with direct torrent links (18+)."},
+    {"name": "PornXLab", "url": "https://www.pornxlab.com", "desc": "Adult video torrents (18+)."},
+    {"name": "RedeTorrent", "url": "https://redestorrents.com", "desc": "Portuguese-dubbed and subtitled movies and TV."},
+    {"name": "Rintor", "url": "https://rintor.net/", "desc": "Russian-language general and adult torrents (18+)."},
+    {"name": "Rutor", "url": "https://rutor.info/", "desc": "Popular Russian open tracker for films, games, and software."},
+    {"name": "ShanaProject", "url": "https://shanaproject.com/", "desc": "Anime episode releases and fansub feeds."},
+    {"name": "SkTorrent", "url": "https://sktorrent.eu", "desc": "Czech and Slovak general torrent tracker."},
+    {"name": "Snowfl", "url": "https://snowfl.com/", "desc": "Multi-site public torrent search aggregator."},
+    {"name": "Sosulki", "url": "https://sosulka.bosk.cc/", "desc": "Adult video torrents (18+)."},
+    {"name": "SubsPlease", "url": "https://subsplease.org/", "desc": "Fast English-subtitled seasonal anime releases."},
+    {"name": "Sukebei", "url": "https://sukebei.nyaa.si", "desc": "Adult anime, manga, and JAV torrents (18+)."},
+    {"name": "TheRARBG", "url": "https://therarbg.to/", "desc": "General movies, TV, games, and software index."},
+    {"name": "TokyoTosho", "url": "https://www.tokyotosho.se/", "desc": "Japanese anime, manga, music, and drama tracker."},
+    {"name": "Torrent9", "url": "https://www7.torrent9.to", "desc": "French-language movies, series, music, and games."},
+    {"name": "TorrentBy", "url": "https://torrent.by", "desc": "Russian-language general public tracker."},
+    {"name": "TorrentDownload", "url": "https://www.torrentdownload.info", "desc": "General public torrent and magnet search."},
+    {"name": "TorrentDownloads", "url": "https://www.torrentdownloads.pro/", "desc": "General movies, TV, software, and music torrents."},
+    {"name": "TorrentGalaxy", "url": "https://torrentgalaxy.online", "desc": "General movies, TV series, games, and apps."},
+    {"name": "TorrentKitty", "url": "https://torrentkitty.cam/", "desc": "Magnet link and DHT hash search engine."},
+    {"name": "TorrentMac", "url": "https://www.torrentmac.net/", "desc": "macOS applications and utilities."},
+    {"name": "TorrentSome", "url": "https://torrentsome277.com/", "desc": "Korean-language movies, dramas, and general torrents."},
+    {"name": "TorrentTip", "url": "https://torrenttip257.top/", "desc": "Korean-language movies, TV, and entertainment torrents."},
+    {"name": "TPB", "url": "https://thepiratebay.org/", "desc": "Classic general public torrent and magnet index."},
+    {"name": "U3C3", "url": "https://u3c3.com/", "desc": "General and adult East Asian torrents (18+)."},
+    {"name": "VSTorrent", "url": "https://vstorrent.org/", "desc": "Audio production software, VST plugins, and sample packs."},
+    {"name": "VSTorrentz", "url": "https://vsttorrentz.net/", "desc": "VST plugins, synthesizers, and DAW audio tools."},
+    {"name": "WorldTorrent", "url": "https://www.darkfox8.cc/", "desc": "General public torrent index."},
+    {"name": "XXXClub", "url": "https://xxxclub.to", "desc": "Adult video torrents (18+)."},
+    {"name": "xxxtor", "url": "https://xxxtor.com", "desc": "Adult video torrents (18+)."},
+    {"name": "YTS", "url": "https://yts.bz/", "desc": "Compact HD and 4K movie releases."},
+    {"name": "Zamunda", "url": "https://zamunda.life/", "desc": "Bulgarian and international movies, games, and software."}
+  ]
+}
