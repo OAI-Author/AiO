@@ -4,38 +4,38 @@ Every plugin release distributed through `worker2` (`/plugin/*`) is built from t
 
 ## Current Release
 
-- **Plugin version (`pv`):** `1.6.2`
+- **Plugin version (`pv`):** `1.6.3`
 - **Loader revision (`loader_rev`):** `1797415553`
 - **Core revision (`core_rev`):** `1797665230`
-- **Config version (`cfg_v` / `cfg_rev`):** `50399d204c5e` / `1797815082` (`74` sites)
+- **Config version (`cfg_v` / `cfg_rev`):** `8289e7e469f8` / `1797938224` (`80` sites)
 
 | File | Bytes | SHA-256 | Signature |
 | --- | ---: | --- | --- |
-| `aio.py` | 27850 | `cc8e064de52c1151d60abaaa0328fa49e1d7fd60519e54e0e676a1e3ca539f50` | `aio.py.sig` / `manifest.json:loader_sig` |
+| `aio.py` | 27850 | `fdb8c1429fc25796ac8899b63e5310f0acfe8f64c9de3c5a5d987fbe25d3fdc6` | `aio.py.sig` / `manifest.json:loader_sig` |
 | `__aio/core.py` | 115825 | `33a8e753fc17754e99b0ca24ac928d361d492f9777fb2c1d3e958b33a14c1a6e` | `__aio/core.py.sig` / `manifest.json:core_sig` |
-| `Config.aio` | 72625 | `49ef8a7f75d0ae64fb8bd379b7a9b8c84fd2c97dc596967b72e6a1ea30105e95` | `__aio/Config.aio.sig` / `manifest.json:cfg_sig` |
+| `Config.aio` | 77693 | `86266a9efe9044619dce083992ea0b83e2c2b538fc11c602d5117ec413d19891` | `__aio/Config.aio.sig` / `manifest.json:cfg_sig` |
 
 ## Manifest (`GET /plugin/manifest.json`)
 
 ```json
 {
   "format": "aio-pkg/1",
-  "pv": "1.6.2",
+  "pv": "1.6.3",
   "loader_rev": 1797415553,
-  "loader_sha": "cc8e064de52c1151d60abaaa0328fa49e1d7fd60519e54e0e676a1e3ca539f50",
+  "loader_sha": "fdb8c1429fc25796ac8899b63e5310f0acfe8f64c9de3c5a5d987fbe25d3fdc6",
   "loader_bytes": 27850,
-  "loader_sig": "Fq7CGYjTPKZLDflo+1+LSWiwYCnEgaKmXNPvRv12gQT1XZ0CuLnqKHU6P3LaopE5m09FsH0W9xAo3zjuJ6hVlUrvgBIUepOkKf1xhFBto0TFfT+95mTaV56mLpZHnKxEJxYZLbSiX+ZUKnnibyDYD4gXl1Wp72/i+8ye2FpfUcKamPTLYOL+gvYwv5/oiD9+beu06740jwqUFXDm/eBG+cpJ6kkOrhltOyhj5PsTIAPu0mq40O+sF/NQJR1A/S7pmPngUU7RmelWBlsRftAZStDk748nCwS+yhAS32TxBAzAOXUZ7H9U6T7VOf4ytdMI4xHJv9I+8KmXh+f9RRdILg==",
+  "loader_sig": "GrtSOlk0fVcMV75JQaNc3sPDlk7icAY2rGD+4H8sORxcSDITRy83pTyQmWqQJHV5h2r+Gj3O4b/aP82NukIAgYXS1Zgh6OQjsz0Zkocg+Ixv0+HFEpdWkabv2DcLBNfmbsjPKm9aJpF/C8KHWr1ah0pKXR3GL1eUELhHF86LAqMbB6I1GHLBT/d6m/CxJ89UHMv6BPD4rXDljoSxwk1W+1cKe7udxDECBhZEjxu1DsUGFny4ABPvyYJnqpmGo5NJ2j37hBweXMHWc4TgpNSPMse/3wPthd1WO5grbbhToFL06iUX5FAeMA60s7WWmD64aUEGnKQC4PPX142K6J0GOg==",
   "core_rev": 1797665230,
   "core_sha": "33a8e753fc17754e99b0ca24ac928d361d492f9777fb2c1d3e958b33a14c1a6e",
   "core_bytes": 115825,
   "core_sig": "d3wTy1fYwbuYNs+E3XcHmZG/0oSR67F/IZoUQ1KE5u9Lvg1CgMU6UHmYkfvF8BVTJ2dgwEA+yYe3sFBOpc01AsOKuK9K3QW7Ejqxe5hmzikcvx1igtDtrFBlYV5Lyb9GbGf0ZYwa1d3GCz28/MBTbAeywlCg3bZqUdfxd6+33hhi0iqiU3AtORZ9+VFLxIJSYleUiP6AAlHJ01/99duCixyGhnjlwSgwbhSRwjVSOYRDldQNeKh5L/6iTLT16xGasPOY+Yr56and7SYMKwNW21UvQoSX5+0bLV3ecHTnRzLC/AqhPYPIr1QAJs/bX2TlEAnLdD7E72lYqQvpCYlFpw==",
-  "cfg_v": "50399d204c5e",
-  "cfg_rev": 1797815082,
-  "cfg_sha": "49ef8a7f75d0ae64fb8bd379b7a9b8c84fd2c97dc596967b72e6a1ea30105e95",
+  "cfg_v": "8289e7e469f8",
+  "cfg_rev": 1797938224,
+  "cfg_sha": "86266a9efe9044619dce083992ea0b83e2c2b538fc11c602d5117ec413d19891",
   "cfg_adc": 4,
-  "cfg_sites": 74,
-  "cfg_sig": "GV5SWpJ5BfuL4cSg1F4nQwJfHn1JG5wBGYbAoYGjl6iV0os4L+0ZJNsQcyWYrzRxVhDIez/XnwXJFkoOTd2T5VkqJB9o91rL3zRDwTSyeYnfIkycNe9rkkERPj2NQkt+YmNIOUDZbDdbJALBTbUusQZjiDgvLJr5BKciE2+lAm0eqKGSFeONrTFI36+iYDjW77vlgoCbQA5LAo5Gi1HdjZEXbSS7xixRJstevSC+Lb8YuwqpMDB6/3RtSPsF4rOtSWgD90HqTNiuImfn1LKNgPiNVtlHpCjz0lLFlZgsAXh2v878Da+Sy5Vg8HSYpDqzh6XahTeXUAWW7C2VaTAVAA==",
-  "sig": "KB23QKJFCZa/M4EmJaGdJaxA6TSRtuxirGdIEsb8myrtsFjeyPsPXZNBWjmBIgKXsd+eKdUJr/7I/rslzZyQafjuN1O6cFEPMcENjIWMwUMD2taVops+G84IX4yb40qP+AqEJMGJgTTbFO8hVGoT979vFFBKOA5Lx6fjV8YqjOh5tHB/pv9/Uu4PbLmudA7hRurHCdQbIF2Q4IdmqMX3FQu7Ynp6IuDZCLk89DH6vS9yaTkYtkihWualZMbaVLdRdBN5TIXswJPecZ7dHImcdydeQRvB7iwSHsBqvVY9qNUrYtoK1ZH6wKv6IDAeu8PKNAOv2ieVpw5fS10aZgCLGg=="
+  "cfg_sites": 80,
+  "cfg_sig": "pKcXC6FISXq+2iG5WbXJ2nBGvhPo7rHtKgYBz/ZUVkBQWJxW1QAJtg7BhwyhPz6AdGUA5pjuu4tTkSgwmrPJcz84x0PPlBKlv18lPAfUhrcVrOCwD2nJYLI8XCAz19VBHHcW0GZW98pSbJtffIM/z4DQ30zhN8jn/JYz8Y4qx3W2HMGOqbwFzqsz0W4PmUtXel5vEU6o5uZa54jTcEsIh+3pW7BdumvCUnk6SwY76uaQfrEUcmaDAq+GuSgLGnYBhDDI2jR0i91cWkHAUu7R3zXjhUpWV8CMimOtY433OGuXXALDzSP+V5MA5TyWTKh5uyH7ZqSlCELKakNQDPePHw==",
+  "sig": "cu0ZDQNV3cc4rEjRSJ6uoOlXFP/mmiHbAQ0hGFZ/NwSBMO0geXH3ePxFeY71Z/r9z7P8r0AWyC5wJZImEAwxJ5ithA9vN8nnja1sj5/8bVwq+KpgZUcqM9eQQkPF5VBhFER4F/suiM9FIxtFAieE5t7br2UoFjzS9aYK99a6f4reoslzCiMrc2t6icHqoXi8/NiXk9y6wpw+UA5sjY7wm4PI9KBn50tN4u+OYpD2CZ0qWyzPrfN8C/vzPNHiFcEZ2E+dbWUdueYxZ9afxw9UeR283la/IXUmKm3VWdtpjN/VwA0ZNOZ/wn1XsfOiLiRmAuIPsQjSEF1Mp9qatIdrpg=="
 }
 ```
 

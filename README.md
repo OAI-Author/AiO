@@ -4,7 +4,7 @@
 
 # !AiO! — qBittorrent Search Plugin (Open Part)
 
-> **Current release:** **1.6.2** (`#VERSION: 1.6.2` — 3-part versioning: `loader.core.config`)
+> **Current release:** **1.6.3** (`#VERSION: 1.6.3` — 3-part versioning: `loader.core.config`)
 
 **!AiO!** is an all-in-one search plugin for [qBittorrent](https://www.qbittorrent.org/) (`https://dht.pp.ua`) that searches across multiple public torrent sites and an optional built-in DHT index (`/S`), deduplicates results by info-hash, and resolves magnet links.
 
