@@ -955,6 +955,9 @@ _PT_COOKIE_HOSTS = {
 	'ztracker': 'ztracker.cc',
 	'deildu': 'deildu.net',
 	'bootytape': 'ssl.bootytape.com',
+	'bluetorrents': 'bluetorrents.com',
+	'majomparade': 'majomparade.eu',
+	'redangel': 'red-angel.net',
 }
 
 def _pt_guide_url():
@@ -967,7 +970,7 @@ def _pt_check_key():
 	k = _api_key()
 	site = _key_site_fast()
 	if not k:
-		return False, f'! Private search (/S) is paid: 1 request = 1 cent. Buy a key at {site}, then save it: /K=YOUR-KEY', site
+		return False, f'! Private search (/S) is paid. Buy a key at {site}, then save it: /K=YOUR-KEY', site
 	try:
 		j = _pt_post_json('/pt/search', {'key': k, 'q': '', 'skip_codes': [], 'limit': 1}, timeout=10)
 		if isinstance(j, dict) and j.get('err') in ('nokey', 'badkey', 'empty', 'blocked'):
@@ -1261,6 +1264,146 @@ def _pt_run_user_tracker(item, query, limit=15):
 				})
 			return True, '', out
 
+		if slug == 'binarybay':
+			_, st, html = _pt_req(opener, f"{base}/login.php", {'username': login, 'password': secret, 'keeplogged': '1', 'login': 'Log in'}, referer=f"{base}/login.php")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if 'session' not in _pt_cookie_names(opener):
+				return False, 'login_failed', []
+			furl, st, html = _pt_req(opener, f"{base}/torrents.php?searchtext={q_enc}")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if st != 200 or 'login.php' in furl:
+				return False, f'http_{st}', []
+			out = []
+			for m in re.finditer(r'<tr[^>]*class="torrent[^"]*"[^>]*>([\s\S]*?)</tr>', html, re.I):
+				row = m.group(1)
+				dm = re.search(r'href="(torrents\.php\?action=download&amp;id=\d+[^"]*)"', row, re.I)
+				nm = re.search(r'<a href="(torrents\.php\?id=\d+)"[^>]*>([^<]+)</a>', row, re.I)
+				if not dm or not nm:
+					continue
+				tds = re.findall(r'<td[^>]*>([\s\S]*?)</td>', row, re.I)
+				sz = _pt_parse_size(re.sub(r'<[^>]+>', ' ', tds[5])) if len(tds) > 5 else -1
+				sd = re.search(r'(\d+)', re.sub(r'<[^>]+>', '', tds[7])) if len(tds) > 7 else None
+				ld = re.search(r'(\d+)', re.sub(r'<[^>]+>', '', tds[8])) if len(tds) > 8 else None
+				out.append({
+					'name': _pt_unesc(nm.group(2)),
+					'magnet': urllib.parse.urljoin(base + '/', _pt_unesc(dm.group(1))),
+					'size': sz,
+					'seeds': int(sd.group(1)) if sd else 0,
+					'peers': int(ld.group(1)) if ld else 0,
+					'desc_link': urllib.parse.urljoin(base + '/', _pt_unesc(nm.group(1))),
+					'engine_url': base,
+				})
+				if len(out) >= limit:
+					break
+			return True, '', out
+
+		if slug == 'bluetorrents':
+			_pt_req(opener, f"{base}/login")
+			furl, st, html = _pt_req(opener, f"{base}/login", {'username': login, 'password': secret, 'remember': 'on'}, referer=f"{base}/login", origin=base)
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if '/login' in furl:
+				return False, 'login_failed', []
+			furl, st, html = _pt_req(opener, f"{base}/torrents?q={q_enc}")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if st != 200 or '/login' in furl:
+				return False, f'http_{st}', []
+			out = []
+			for m in re.finditer(r'<tr\s+data-name="[^"]*"\s+data-size="(\d+)"\s+data-seeders="(\d+)"\s+data-leechers="(\d+)"[^>]*>[\s\S]*?<a\s+href="(/torrent/(\d+))"[^>]*title="([^"]*)"', html, re.I):
+				dl_raw = f"{base}/torrent/download/{m.group(5)}"
+				out.append({
+					'name': _pt_unesc(m.group(6)),
+					'magnet': _pt_make_dl_link(code, dl_raw),
+					'size': int(m.group(1)),
+					'seeds': int(m.group(2)),
+					'peers': int(m.group(3)),
+					'desc_link': f"{base}{m.group(4)}",
+					'engine_url': base,
+				})
+				if len(out) >= limit:
+					break
+			return True, '', out
+
+		if slug == 'majomparade':
+			_pt_req(opener, f"{base}/login/")
+			_, st, jtxt = _pt_req(opener, f"{base}/login/do", {'url': '', 'username': login, 'password': secret}, referer=f"{base}/login/", origin=base)
+			if _pt_cf_blocked(st, jtxt):
+				return False, 'cloudflare', []
+			try:
+				lj = json.loads(jtxt)
+			except Exception:
+				lj = {}
+			if not lj.get('success'):
+				return False, 'login_failed', []
+			furl, st, html = _pt_req(opener, f"{base}/torrents/?action=search&search_text={q_enc}")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if st != 200 or '/login' in furl:
+				return False, f'http_{st}', []
+			out = []
+			for art in re.findall(r'<article class="torrent-card">([\s\S]*?)</article>', html, re.I):
+				tm = re.search(r'href="(/torrent/\d+)"[^>]*data-id="(\d+)"[^>]*data-dl="([^"]+)"[^>]*data-name="([^"]+)"', art, re.I)
+				if not tm:
+					continue
+				szm = re.search(r'class="torrent-meta-item fw-bold">([^<]+)<', art, re.I)
+				sdm = re.search(r'torrent-stat--seed"[^>]*title="[^"]*?(\d+)"', art, re.I)
+				ldm = re.search(r'torrent-stat--leech"[^>]*title="[^"]*?(\d+)"', art, re.I)
+				dl_raw = urllib.parse.urljoin(base + '/', _pt_unesc(tm.group(3)))
+				out.append({
+					'name': _pt_unesc(tm.group(4)),
+					'magnet': _pt_make_dl_link(code, dl_raw),
+					'size': _pt_parse_size(_pt_unesc(szm.group(1))) if szm else -1,
+					'seeds': int(sdm.group(1)) if sdm else 0,
+					'peers': int(ldm.group(1)) if ldm else 0,
+					'desc_link': f"{base}{tm.group(1)}",
+					'engine_url': base,
+				})
+				if len(out) >= limit:
+					break
+			return True, '', out
+
+		if slug == 'redangel':
+			_, st, lh = _pt_req(opener, f"{base}/login.php")
+			if _pt_cf_blocked(st, lh):
+				return False, 'cloudflare', []
+			toks = re.findall(r'name=["\']csrf_token["\'][^>]*value=["\']([^"\']+)["\']', lh, re.I)
+			furl, st, html = _pt_req(opener, f"{base}/login.php", {'csrf_token': toks[-1] if toks else '', 'username': login, 'password': secret}, referer=f"{base}/login.php", origin=base)
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if 'login.php' in furl:
+				return False, 'login_failed', []
+			furl, st, html = _pt_req(opener, f"{base}/torrents.php?search={q_enc}")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if st != 200 or 'login.php' in furl:
+				return False, f'http_{st}', []
+			out = []
+			for row in re.findall(r'<tr[^>]*>([\s\S]*?)</tr>', html, re.I):
+				dm = re.search(r'href="(download\.php\?id=\d+)"', row, re.I)
+				nm = re.search(r'class="ra-torrent-title"\s+href="(torrent\.php\?id=\d+)"[^>]*>([^<]+)</a>', row, re.I)
+				if not dm or not nm:
+					continue
+				tds = re.findall(r'<td[^>]*>([\s\S]*?)</td>', row, re.I)
+				sz = _pt_parse_size(re.sub(r'<[^>]+>', ' ', tds[3])) if len(tds) > 3 else -1
+				sd = re.search(r'(\d+)', re.sub(r'<[^>]+>', '', tds[4])) if len(tds) > 4 else None
+				ld = re.search(r'(\d+)', re.sub(r'<[^>]+>', '', tds[5])) if len(tds) > 5 else None
+				dl_raw = urllib.parse.urljoin(base + '/', _pt_unesc(dm.group(1)))
+				out.append({
+					'name': _pt_unesc(nm.group(2)),
+					'magnet': _pt_make_dl_link(code, dl_raw),
+					'size': sz,
+					'seeds': int(sd.group(1)) if sd else 0,
+					'peers': int(ld.group(1)) if ld else 0,
+					'desc_link': urllib.parse.urljoin(base + '/', _pt_unesc(nm.group(1))),
+					'engine_url': base,
+				})
+				if len(out) >= limit:
+					break
+			return True, '', out
+
 		return False, 'unsupported_tracker', []
 	except Exception as e:
 		return False, str(e)[:64], []
@@ -1301,6 +1444,16 @@ def _pt_download_user(code, raw_url):
 	elif slug == 'bootytape':
 		_pt_req(opener, f"{base}/login.php")
 		_pt_req(opener, f"{base}/login.php", {'take_login': '1', 'username': login, 'password': secret}, referer=f"{base}/login.php")
+	elif slug == 'bluetorrents':
+		_pt_req(opener, f"{base}/login")
+		_pt_req(opener, f"{base}/login", {'username': login, 'password': secret, 'remember': 'on'}, referer=f"{base}/login", origin=base)
+	elif slug == 'majomparade':
+		_pt_req(opener, f"{base}/login/")
+		_pt_req(opener, f"{base}/login/do", {'url': '', 'username': login, 'password': secret}, referer=f"{base}/login/", origin=base)
+	elif slug == 'redangel':
+		_, _, lh = _pt_req(opener, f"{base}/login.php")
+		toks = re.findall(r'name=["\']csrf_token["\'][^>]*value=["\']([^"\']+)["\']', lh, re.I)
+		_pt_req(opener, f"{base}/login.php", {'csrf_token': toks[-1] if toks else '', 'username': login, 'password': secret}, referer=f"{base}/login.php", origin=base)
 	else:
 		return None
 	req = urllib.request.Request(raw_url, headers={'User-Agent': _UA, 'Referer': base + '/'})
@@ -2335,7 +2488,7 @@ class UniversalEngine:
 _UAIO_FMT = 'aio/1'
 _UAIO_ADC = 4
 _UAIO_CFG_REV = 1798171344
-_UAIO_CORE_REV = 1798171416
+_UAIO_CORE_REV = 1798204489
 _UAIO_BLOB = 'Config.aio'
 _UAIO_KEY = 'AiO_DHT.key'
 _UAIO_PKG_URL = _INIT_PKG_URL or 'https://aio-worker2.workacc2026-oai.workers.dev'
@@ -4063,7 +4216,7 @@ class aio(object):
 				rows.append((f'! Key: {cur} ({site})', site))
 				rows.append((f'! Balance and top-up: {site}', site))
 			else:
-				rows.append((f'! No key yet. Private search (/S) is paid (1 cent per request): {site}', site))
+				rows.append((f'! No key yet. Private search (/S) is paid: {site}', site))
 				rows.append((f'! Buy a key at {site}, then save it: /K=YOUR-KEY', site))
 			for nm, ln in rows:
 				_emit_sys(nm, engine_url='! Key', desc_link=ln, pub_date=9999999996)
@@ -4331,7 +4484,7 @@ class aio(object):
 			_hl("/h - This help")
 			_pt_cnt = _pt_count_cached()
 			_pt_g = _pt_guide_url()
-			_hl(f"/S - Private search only (DHT + {_pt_cnt} private trackers; 1 cent per request) — {site}", site)
+			_hl(f"/S - Private search only (DHT + {_pt_cnt} private trackers) — {site}", site)
 			_hl(f"/L - Private tracker codes & status (/L=CODE,login,pass or /L=CODE,clear) — {_pt_g}", _pt_g)
 			_hl(f"/K=KEY - Save the paid /S key (kept in AiO_DHT.key) — {site}", site)
 			_hl(f"/K - Show the saved key, or where to buy one: {site}", site)
@@ -4495,11 +4648,13 @@ class aio(object):
 			t.start()
 			threads.append(t)
 
-		_site = _key_site_fast()
-		_info_msg = '! The AiO plugin has commands: /h - Help'
-		_info_msg = f'! The AiO plugin has commands: /h - Help, /S - Private search ({_site})'
-		_emit_sys(_info_msg, engine_url='! Using commands.', desc_link=_site, pub_date=9999999999)
+		if not dht_only:
+			_site = _key_site_fast()
+			_info_msg = '! The AiO plugin has commands: /h - Help'
+			_info_msg = f'! The AiO plugin has commands: /h - Help, /S - Private search ({_site})'
+			_emit_sys(_info_msg, engine_url='! Using commands.', desc_link=_site, pub_date=9999999999)
 		if dht_only:
+			_site = _key_site_fast()
 			_emit_sys('! Please wait, searching private trackers and DHT...', engine_url='! Connecting...', desc_link=_site, pub_date=9999999998)
 		if _upd_disabled():
 			_emit_sys('! Updates are OFF: trackers break over time and new sites/fixes arrive via updates — type /upd=on to re-enable.', engine_url='! Updates OFF', pub_date=9999999998)

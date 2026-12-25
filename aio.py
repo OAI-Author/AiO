@@ -1,4 +1,4 @@
-#VERSION: 2.3.0
+#VERSION: 3.0.0
 #NAME: !AiO!
 #DESCRIPTION: DHT + descriptive sites, deduplicated
 #AUTHOR: Alexey Efimov
@@ -20,7 +20,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 
-_AIO_LOADER_REV = 1798111339
+_AIO_LOADER_REV = 1798204489
 _AIO_BASE = 'https://aio-worker2.workacc2026-oai.workers.dev'
 _AIO_MIRRORS = ('https://dht.pp.ua',)
 _UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
@@ -47,7 +47,7 @@ _KEY_SITE_PATH = os.path.join(_PKG, 'key.site')
 _MSG_CACHE_PATH = os.path.join(_PKG, 'msg.cache')
 _ICO_PATH = os.path.join(_DIR, 'aio.ico')
 _KEY_HOSTS = ('dht.pp.ua', 'aio-worker2.workacc2026-oai.workers.dev', 'aio-worker3.workacc2026-oai.workers.dev')
-_LOADER_TTL = 86400
+_LOADER_TTL = 900
 _MAX_HTTP_BYTES = 2 * 1024 * 1024
 
 def _verify_sig(raw, sig_b64, mod_n=_RSA_N):
