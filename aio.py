@@ -1,4 +1,4 @@
-#VERSION: 3.0.0
+#VERSION: 2.4.0
 #NAME: !AiO!
 #DESCRIPTION: DHT + descriptive sites, deduplicated
 #AUTHOR: Alexey Efimov
@@ -20,7 +20,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 
-_AIO_LOADER_REV = 1798204489
+_AIO_LOADER_REV = 1798206861
 _AIO_BASE = 'https://aio-worker2.workacc2026-oai.workers.dev'
 _AIO_MIRRORS = ('https://dht.pp.ua',)
 _UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
