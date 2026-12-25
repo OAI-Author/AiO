@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22",
+  "updated": "2026-12-25",
   "trackers": [
     {"name": "16Magnet", "url": "https://16mag.net/", "desc": "General public torrent and magnet index."},
     {"name": "1TamilMV", "url": "https://www.1tamilmv.de/", "desc": "South Indian movies and series forum index with magnet links."},
@@ -64,13 +64,12 @@
     {"name": "TokyoTosho", "url": "https://www.tokyotosho.se/", "desc": "Japanese anime, manga, music, and drama tracker."},
     {"name": "Torrent9", "url": "https://www7.torrent9.to", "desc": "French-language movies, series, music, and games."},
     {"name": "TorrentBy", "url": "https://torrent.by", "desc": "Russian-language general public tracker."},
-    {"name": "TorrentDownload", "url": "https://www.torrentdownload.info", "desc": "General public torrent and magnet search."},
     {"name": "TorrentDownloads", "url": "https://www.torrentdownloads.pro/", "desc": "General movies, TV, software, and music torrents."},
     {"name": "TorrentGalaxy", "url": "https://torrentgalaxy.online", "desc": "General movies, TV series, games, and apps."},
     {"name": "TorrentKitty", "url": "https://torrentkitty.cam/", "desc": "Magnet link and DHT hash search engine."},
     {"name": "TorrentMac", "url": "https://www.torrentmac.net/", "desc": "macOS applications and utilities."},
     {"name": "Torrents.csv", "url": "https://torrents-csv.com/", "desc": "Collaborative open-source public torrent search API."},
-    {"name": "TorrentSome", "url": "https://torrentsome277.com/", "desc": "Korean-language movies, dramas, and general torrents."},
+    {"name": "TorrentSome", "url": "https://torrentsome278.com/", "desc": "Korean-language movies, dramas, and general torrents."},
     {"name": "TorrentTip", "url": "https://torrenttip257.top/", "desc": "Korean-language movies, TV, and entertainment torrents."},
     {"name": "TPB", "url": "https://thepiratebay.org/", "desc": "Classic general public torrent and magnet index."},
     {"name": "U3C3", "url": "https://u3c3.com/", "desc": "General and adult East Asian torrents (18+)."},
@@ -78,8 +77,8 @@
     {"name": "VSTorrentz", "url": "https://vsttorrentz.net/", "desc": "VST plugins, synthesizers, and DAW audio tools."},
     {"name": "WorldTorrent", "url": "https://www.darkfox8.cc/", "desc": "General public torrent index."},
     {"name": "XXXClub", "url": "https://xxxclub.to", "desc": "Adult video torrents (18+)."},
-    {"name": "xxxtor", "url": "https://xxxtor.com", "desc": "Adult video torrents (18+)."},
     {"name": "YTS", "url": "https://yts.bz/", "desc": "Compact HD and 4K movie releases."},
-    {"name": "Zamunda", "url": "https://zamunda.life/", "desc": "Bulgarian and international movies, games, and software."}
+    {"name": "Zamunda", "url": "https://zamunda.life/", "desc": "Bulgarian and international movies, games, and software."},
+    {"name": "Zona", "url": "https://zona.dpdns.org/", "desc": "General public torrent and magnet index with posters."}
   ]
 }

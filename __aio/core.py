@@ -117,6 +117,13 @@ def _is_bad_ip(ip_obj):
 
 def _host_match(h, allowed):
 	for ah in allowed:
+		if isinstance(ah, re.Pattern):
+			try:
+				if ah.fullmatch(h):
+					return True
+			except Exception:
+				pass
+			continue
 		ah = str(ah or '').strip().lower()
 		if not ah:
 			continue
@@ -183,11 +190,17 @@ def _allow_insecure(url, tls_insecure):
 		return False
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-	def __init__(self, allow_hosts=None):
+	def __init__(self, allow_hosts=None, on_redirect=None):
 		self._allow_hosts = allow_hosts
+		self._on_redirect = on_redirect
 	def redirect_request(self, req, fp, code, msg, headers, newurl):
 		if not _safe_url(newurl, allow_hosts=self._allow_hosts):
 			raise urllib.error.HTTPError(newurl, 403, 'Blocked redirect', headers, None)
+		if self._on_redirect is not None:
+			try:
+				self._on_redirect(newurl)
+			except Exception:
+				pass
 		return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 def _safe_conn_wrap(conn):
@@ -275,7 +288,7 @@ def _msg_parse(raw):
 	except Exception:
 		return '', ''
 
-def retrieve_url(url, headers=None, timeout=15, retries=None, post=None, enc='utf-8', slack=10, tls_insecure=False, allow_hosts=None):
+def retrieve_url(url, headers=None, timeout=15, retries=None, post=None, enc='utf-8', slack=10, tls_insecure=False, allow_hosts=None, final_out=None):
 	global _ddl
 	if not _safe_url(url, allow_hosts=allow_hosts):
 		return ""
@@ -319,6 +332,11 @@ def retrieve_url(url, headers=None, timeout=15, retries=None, post=None, enc='ut
 				if response.headers.get('Content-Encoding', '').lower() == 'gzip' or raw[:2] == b'\x1f\x8b':
 					raw = _gunzip_cap(raw, _MAX_RESP_BYTES)
 				box['r'] = raw.decode(enc, errors='ignore')
+				if isinstance(final_out, dict):
+					try:
+						final_out['url'] = response.geturl()
+					except Exception:
+						pass
 			except Exception as e:
 				box['e'] = e
 		t = threading.Thread(target=_do, daemon=True)
@@ -338,6 +356,8 @@ def retrieve_url(url, headers=None, timeout=15, retries=None, post=None, enc='ut
 		if attempt < retries:
 			time.sleep(1.0)
 	return ""
+
+_ORIG_RETRIEVE_URL = retrieve_url
 
 WORKER_URL = 'https://aio-worker.workacc2026-oai.workers.dev/resolve'
 WORKER_MESSAGE_URL = 'https://aio-worker2.workacc2026-oai.workers.dev/message'
@@ -363,7 +383,7 @@ def _new_opener(tls_insecure=False, allow_hosts=None):
 		_SafeHTTPHandler(),
 		_SafeHTTPSHandler(context=ctx))
 
-def _sget(opener, url, referer=None, allow_hosts=None):
+def _sget(opener, url, referer=None, allow_hosts=None, final_out=None):
 	global _ddl
 	if not _safe_url(url, allow_hosts=allow_hosts):
 		return ""
@@ -391,6 +411,11 @@ def _sget(opener, url, referer=None, allow_hosts=None):
 				if resp.headers.get('Content-Encoding', '').lower() == 'gzip' or raw[:2] == b'\x1f\x8b':
 					raw = _gunzip_cap(raw, _MAX_RESP_BYTES)
 				box['r'] = raw.decode('utf-8', errors='ignore')
+				if isinstance(final_out, dict):
+					try:
+						final_out['url'] = resp.geturl()
+					except Exception:
+						pass
 			except Exception as e:
 				box['e'] = e
 		t = threading.Thread(target=_do, daemon=True)
@@ -883,10 +908,11 @@ def _valid_dht_item(t):
 	return (mag, _clean_str(t.get('name', ''), 500), t.get('size') or -1, t.get('seeds', '?'), t.get('peers', '?'), eng, desc)
 
 _dht_code = None
+_dht_key_err = False
 
 def _dht_msg(j):
 	u = _valid_key_site(j.get('url')) or _key_site_fast()
-	msg = _clean_str(j.get('msg') or '', 400) or f'DHT search is unavailable ({u})'
+	msg = _clean_str(j.get('msg') or '', 400) or f'Search is unavailable ({u})'
 	pp('magnet:?xt=urn:btih:0000000000000000000000000000000000000000',
 		msg, '0', '0', '0',
 		'! !AiO! key', u, 9999999998)
@@ -896,7 +922,8 @@ class DHTEngine:
 	WORKER2_URL = _AIO_BASE
 
 	def search(self, what, cat='all'):
-		global _dht_code
+		global _dht_code, _dht_key_err
+		_dht_key_err = False
 		try:
 			_dht_code = uuid.uuid4().hex
 			ok = False
@@ -910,6 +937,8 @@ class DHTEngine:
 						j = None
 					if isinstance(j, dict):
 						if j.get('err'):
+							if j.get('err') in ('nokey', 'badkey', 'empty', 'blocked'):
+								_dht_key_err = True
 							_dht_msg(j)
 							_dht_code = None
 							return
@@ -921,6 +950,491 @@ class DHTEngine:
 
 		except Exception as e:
 			_dht_code = None
+
+_PT_COOKIE_HOSTS = {
+	'ztracker': 'ztracker.cc',
+	'deildu': 'deildu.net',
+	'bootytape': 'ssl.bootytape.com',
+}
+
+def _pt_guide_url():
+	base = _key_site_fast().rstrip('/')
+	if base.lower().endswith('/key'):
+		base = base[:-4].rstrip('/')
+	return f"{base}/pt7"
+
+def _pt_check_key():
+	k = _api_key()
+	site = _key_site_fast()
+	if not k:
+		return False, f'! Private search (/S) is paid: 1 request = 1 cent. Buy a key at {site}, then save it: /K=YOUR-KEY', site
+	try:
+		j = _pt_post_json('/pt/search', {'key': k, 'q': '', 'skip_codes': [], 'limit': 1}, timeout=10)
+		if isinstance(j, dict) and j.get('err') in ('nokey', 'badkey', 'empty', 'blocked'):
+			u = _valid_key_site(j.get('url')) or site
+			msg = _clean_str(j.get('msg') or '', 400) or f'! Search is unavailable ({u})'
+			return False, (msg if msg.startswith('!') else f'! {msg}'), u
+	except Exception:
+		pass
+	return True, '', site
+
+def _pt_post_json(path, payload, timeout=15):
+	raw = retrieve_url(
+		f"{_AIO_BASE}{path}",
+		headers={'Content-Type': 'application/json'},
+		timeout=timeout,
+		retries=0,
+		post=json.dumps(payload).encode('utf-8'),
+	)
+	if not raw:
+		return None
+	try:
+		j = json.loads(raw)
+		return j if isinstance(j, dict) else None
+	except Exception:
+		return None
+
+def _pt_parse_size(txt):
+	m = re.search(r'(\d+(?:[.,]\d+)?)\s*(B|KB|KiB|MB|MiB|GB|GiB|TB|TiB)', str(txt or '').replace(',', '.'), re.I)
+	if not m:
+		return -1
+	try:
+		val = float(m.group(1))
+	except Exception:
+		return -1
+	u = m.group(2).upper()
+	mult = 1099511627776 if u.startswith('T') else (1073741824 if u.startswith('G') else (1048576 if u.startswith('M') else (1024 if u.startswith('K') else 1)))
+	return int(round(val * mult))
+
+def _pt_unesc(s):
+	import html as _html
+	return _html.unescape(str(s or '')).strip()
+
+def _pt_opener():
+	return urllib.request.build_opener(
+		urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+		_SafeHTTPHandler(),
+		_SafeHTTPSHandler(context=_ssl_ctx(False)),
+	)
+
+def _pt_req(opener, url, data=None, referer=None, origin=None, encoding='utf-8', timeout=12):
+	hdrs = {
+		'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+		'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+		'Accept-Language': 'en-US,en;q=0.9',
+	}
+	if referer:
+		hdrs['Referer'] = referer
+	if origin:
+		hdrs['Origin'] = origin
+	body = None
+	if data is not None:
+		hdrs['Content-Type'] = 'application/x-www-form-urlencoded'
+		body = urllib.parse.urlencode(data).encode('utf-8')
+	req = urllib.request.Request(url, data=body, headers=hdrs)
+	resp = opener.open(req, timeout=timeout)
+	raw = _read_cap(resp, _MAX_RESP_BYTES)
+	if resp.headers.get('Content-Encoding', '').lower() == 'gzip' or raw[:2] == b'\x1f\x8b':
+		raw = _gunzip_cap(raw, _MAX_RESP_BYTES)
+	try:
+		txt = raw.decode(encoding, errors='replace')
+	except Exception:
+		txt = raw.decode('utf-8', errors='replace')
+	return resp.geturl(), getattr(resp, 'status', 200), txt
+
+def _pt_cf_blocked(status, html_txt):
+	low = str(html_txt or '')[:6000].lower()
+	if 'just a moment' in low or '/cdn-cgi/challenge-platform/' in low or 'cf-turnstile' in low:
+		return True
+	if status in (403, 503) and 'cloudflare' in low:
+		return True
+	return False
+
+def _pt_cookie_names(opener):
+	out = set()
+	for h in getattr(opener, 'handlers', ()):
+		jar = getattr(h, 'cookiejar', None)
+		if jar is not None:
+			for c in jar:
+				out.add(c.name)
+	return out
+
+def _pt_make_dl_link(code, raw_url):
+	return f"aio-pt://{int(code)}/{base64.urlsafe_b64encode(raw_url.encode('utf-8')).decode('ascii').rstrip('=')}"
+
+def _pt_valid_item(t):
+	if not isinstance(t, dict):
+		return None
+	link = _clean_str(t.get('magnet') or '', 2000)
+	if not (link.startswith('magnet:?') or link.startswith('http://') or link.startswith('https://') or link.startswith('aio-pt://')):
+		return None
+	eng = _clean_str(t.get('engine_url') or '', 200)
+	if not eng:
+		return None
+	desc = _clean_str(t.get('desc_link') or '', 1000)
+	return (link, _clean_str(t.get('name') or '', 500), t.get('size') if isinstance(t.get('size'), int) else -1, t.get('seeds', 0), t.get('peers', 0), eng, desc)
+
+def _pt_run_user_tracker(item, query, limit=15):
+	code = int(item.get('code') or 0)
+	slug = str(item.get('slug') or '')
+	name = str(item.get('name') or slug)
+	base = str(item.get('url') or '').rstrip('/')
+	login = str(item.get('login') or '')
+	secret = str(item.get('secret') or '')
+	if not base or not secret:
+		return False, 'missing_creds', []
+	opener = _pt_opener()
+	q_enc = urllib.parse.quote_plus(query)
+	try:
+		if slug == 'dreamingtree':
+			furl, st, html = _pt_req(opener, f"{base}/login.php", {'username': login, 'password': secret, 'keeplogged': '1', 'login': 'Log in'}, referer=f"{base}/login.php")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if 'login.php' in furl or 'session' not in _pt_cookie_names(opener):
+				return False, 'login_failed', []
+			furl, st, html = _pt_req(opener, f"{base}/torrents.php?searchstr={q_enc}&action=advanced&group_results=0&searchsubmit=1")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if st != 200 or 'login.php' in furl:
+				return False, f'http_{st}', []
+			out = []
+			for m in re.finditer(r'<tr class="torrent">[\s\S]*?href="(torrents\.php\?action=download&amp;id=\d+[^"]*)"[^>]*>DL</a>[\s\S]*?<a href="(torrents\.php\?id=\d+[^"]*)"[^>]*>([^<]+)</a>[\s\S]*?<td class="number_column nobr">([^<]+)</td>\s*<td class="number_column">\d+</td>\s*<td class="number_column">(\d+)</td>\s*<td class="number_column">(\d+)</td>', html, re.I):
+				out.append({
+					'name': _pt_unesc(m.group(3)),
+					'magnet': urllib.parse.urljoin(base + '/', _pt_unesc(m.group(1))),
+					'size': _pt_parse_size(_pt_unesc(m.group(4))),
+					'seeds': int(m.group(5)),
+					'peers': int(m.group(6)),
+					'desc_link': urllib.parse.urljoin(base + '/', _pt_unesc(m.group(2))),
+					'engine_url': base,
+				})
+				if len(out) >= limit:
+					break
+			return True, '', out
+
+		if slug == 'draupnirr':
+			passkey = ''
+			if re.fullmatch(r'[a-fA-F0-9]{24,64}', secret.strip()) and (not login or re.fullmatch(r'(?:api|apikey|key|passkey)', login.strip(), re.I)):
+				passkey = secret.strip()
+			else:
+				_, st, lh = _pt_req(opener, f"{base}/login")
+				if _pt_cf_blocked(st, lh):
+					return False, 'cloudflare', []
+				tm = re.search(r'name="_token"\s+value="([^"]+)"', lh)
+				if not tm:
+					return False, 'no_csrf_token', []
+				furl, st, ph = _pt_req(opener, f"{base}/login", {'_token': tm.group(1), 'email': login, 'password': secret}, referer=f"{base}/login", origin=base)
+				if _pt_cf_blocked(st, ph):
+					return False, 'cloudflare', []
+				if '/login' in furl:
+					return False, 'login_failed', []
+				_, _, prof = _pt_req(opener, f"{base}/profile")
+				pm = re.search(r'id="passkey[^"]*"[^>]*value="([^"]+)"', prof, re.I) or re.search(r'value="([a-fA-F0-9]{32})"', prof) or re.search(r'apikey=([a-zA-Z0-9_-]{16,64})', prof)
+				if not pm:
+					return False, 'no_passkey', []
+				passkey = pm.group(1)
+			_, st, xml = _pt_req(opener, f"{base}/torznab/api?t=search&q={q_enc}&apikey={urllib.parse.quote(passkey)}&limit={limit}")
+			if _pt_cf_blocked(st, xml):
+				return False, 'cloudflare', []
+			if st != 200 or '<rss' not in xml:
+				return False, f'http_{st}', []
+			out = []
+			for bm in re.finditer(r'<item>([\s\S]*?)</item>', xml):
+				b = bm.group(1)
+				tm = re.search(r'<title>([\s\S]*?)</title>', b)
+				em = re.search(r'<enclosure[^>]+url="([^"]+)"[^>]*length="(\d+)"', b) or re.search(r'<enclosure[^>]+url="([^"]+)"', b)
+				if not em:
+					continue
+				lm = re.search(r'<comments>([\s\S]*?)</comments>', b) or re.search(r'<guid[^>]*>([\s\S]*?)</guid>', b)
+				sm = re.search(r'name="seeders"\s+value="(\d+)"', b)
+				pm = re.search(r'name="peers"\s+value="(\d+)"', b)
+				title = re.sub(r'<!\[CDATA\[([\s\S]*?)\]\]>', r'\1', tm.group(1) if tm else '')
+				desc = _pt_unesc(lm.group(1)) if lm else ''
+				out.append({
+					'name': _pt_unesc(title),
+					'magnet': _pt_unesc(em.group(1)),
+					'size': int(em.group(2)) if em.lastindex and em.lastindex >= 2 and em.group(2) else -1,
+					'seeds': int(sm.group(1)) if sm else 0,
+					'peers': int(pm.group(1)) if pm else 0,
+					'desc_link': desc if desc.startswith('http') else '',
+					'engine_url': base,
+				})
+				if len(out) >= limit:
+					break
+			return True, '', out
+
+		if slug == 'ztracker':
+			_pt_req(opener, f"{base}/login.php", encoding='iso-8859-2')
+			_, st, html = _pt_req(opener, f"{base}/takelogin.php", {'username': login, 'password': secret, 'logintype': 'yes'}, referer=f"{base}/login.php", encoding='iso-8859-2')
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			cn = _pt_cookie_names(opener)
+			if 'c_secure_uid' not in cn and 'c_secure_pass' not in cn:
+				return False, 'login_failed', []
+			furl, st, html = _pt_req(opener, f"{base}/browse_old.php?keywords={q_enc}&search_type=t_name&ts_type=1", encoding='iso-8859-2')
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if st != 200 or 'login.php' in furl:
+				return False, f'http_{st}', []
+			out = []
+			for m in re.finditer(r"onmouseover=\"[^\"]*smalltext\\'>([^<]+)</font>[^\"]*\"[^>]*href=\"(https?://ztracker\.cc/details\.php\?id=(\d+))\"[\s\S]*?rowseeders#\d+\">(\d+)</span>[\s\S]*?rowleechers#\d+\">(\d+)</span>[\s\S]*?<td align='center'>[^<]*</td>\s*<td align=\"center\">([^<]+)<br>", html, re.I):
+				dl_raw = f"{base}/download.php?id={m.group(3)}"
+				out.append({
+					'name': _pt_unesc(m.group(1)),
+					'magnet': _pt_make_dl_link(code, dl_raw),
+					'size': _pt_parse_size(_pt_unesc(m.group(6))),
+					'seeds': int(m.group(4)),
+					'peers': int(m.group(5)),
+					'desc_link': m.group(2),
+					'engine_url': base,
+				})
+				if len(out) >= limit:
+					break
+			return True, '', out
+
+		if slug == 'deildu':
+			_, st, lh = _pt_req(opener, f"{base}/login.php")
+			if _pt_cf_blocked(st, lh):
+				return False, 'cloudflare', []
+			tm = re.search(r'name="form_token"\s+value="([^"]+)"', lh)
+			_, st, html = _pt_req(opener, f"{base}/takelogin.php", {'form_token': tm.group(1) if tm else '', 'returnto': '', 'username': login, 'password': secret}, referer=f"{base}/login.php", origin=base)
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			cn = _pt_cookie_names(opener)
+			if 'uid' not in cn and 'pass' not in cn:
+				return False, 'login_failed', []
+			furl, st, html = _pt_req(opener, f"{base}/browse.php?search={q_enc}&incldead=1")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if st != 200 or 'login.php' in furl:
+				return False, f'http_{st}', []
+			out = []
+			for m in re.finditer(r'<tr class="br-item"[^>]*>[\s\S]*?<a class="br-title" href="(details\.php\?id=\d+)"[^>]*>([^<]+)</a>[\s\S]*?<td class="br-size br-num">([^<]+)</td>[\s\S]*?<td class="br-num br-seed">[\s\S]*?<span class="br-swarm-num">(\d+)</span>[\s\S]*?<td class="br-num br-leech[^"]*">[\s\S]*?<span class="br-swarm-num">(\d+)</span>[\s\S]*?href="(download\.php/\d+/\d+\.torrent)"', html, re.I):
+				dl_raw = urllib.parse.urljoin(base + '/', m.group(6))
+				out.append({
+					'name': _pt_unesc(m.group(2)),
+					'magnet': _pt_make_dl_link(code, dl_raw),
+					'size': _pt_parse_size(_pt_unesc(m.group(3))),
+					'seeds': int(m.group(4)),
+					'peers': int(m.group(5)),
+					'desc_link': urllib.parse.urljoin(base + '/', m.group(1)),
+					'engine_url': base,
+				})
+				if len(out) >= limit:
+					break
+			return True, '', out
+
+		if slug == 'bootytape':
+			_pt_req(opener, f"{base}/login.php")
+			_, st, html = _pt_req(opener, f"{base}/login.php", {'take_login': '1', 'username': login, 'password': secret}, referer=f"{base}/login.php")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			cn = _pt_cookie_names(opener)
+			if 'uid' not in cn and 'pass' not in cn:
+				return False, 'login_failed', []
+			furl, st, html = _pt_req(opener, f"{base}/torrents.php?search={q_enc}&tagsearch=&cat=0&tags=1")
+			if _pt_cf_blocked(st, html):
+				return False, 'cloudflare', []
+			if st != 200 or 'login.php' in furl or 'torrents-amateur-homemade.php' in furl:
+				return False, f'http_{st}', []
+			out = []
+			for part in re.split(r'<a name="bk\d+"', html, flags=re.I)[1:]:
+				if len(out) >= limit:
+					break
+				tr = re.split(r'</tr>', part, maxsplit=1, flags=re.I)[0]
+				hm = re.search(r'href="(details\.php\?id=\d+[^"]*)"[^>]*>([^<]+)</a>', tr, re.I)
+				dm = re.search(r'href="(download\.php\?id=\d+)"', tr, re.I)
+				if not hm or not dm:
+					continue
+				sm = re.search(r'<td align="center"><strong>([^<]+)</strong></td>', tr, re.I)
+				seed_m = re.search(r'toseeders=1">(\d+)</a>', tr, re.I)
+				leech_m = re.search(r'todlers=1">(\d+)</a>', tr, re.I)
+				dl_raw = urllib.parse.urljoin(base + '/', dm.group(1))
+				out.append({
+					'name': _pt_unesc(hm.group(2)),
+					'magnet': _pt_make_dl_link(code, dl_raw),
+					'size': _pt_parse_size(_pt_unesc(sm.group(1))) if sm else -1,
+					'seeds': int(seed_m.group(1)) if seed_m else 0,
+					'peers': int(leech_m.group(1)) if leech_m else 0,
+					'desc_link': urllib.parse.urljoin(base + '/', hm.group(1)),
+					'engine_url': base,
+				})
+			return True, '', out
+
+		return False, 'unsupported_tracker', []
+	except Exception as e:
+		return False, str(e)[:64], []
+
+def _pt_download_user(code, raw_url):
+	key = _api_key()
+	if not key:
+		return None
+	bundle = _pt_post_json('/creds/bundle', {'key': key}, timeout=10)
+	if not bundle or not bundle.get('ok'):
+		return None
+	target = None
+	for it in bundle.get('items', []):
+		if int(it.get('code') or 0) == int(code):
+			target = it
+			break
+	if not target:
+		return None
+	slug = str(target.get('slug') or '')
+	base = str(target.get('url') or '').rstrip('/')
+	try:
+		th = (_up(raw_url).hostname or '').strip().lower()
+		bh = (_up(base).hostname or '').strip().lower()
+		if not th or th != bh:
+			return None
+	except Exception:
+		return None
+	login = str(target.get('login') or '')
+	secret = str(target.get('secret') or '')
+	opener = _pt_opener()
+	if slug == 'ztracker':
+		_pt_req(opener, f"{base}/login.php", encoding='iso-8859-2')
+		_pt_req(opener, f"{base}/takelogin.php", {'username': login, 'password': secret, 'logintype': 'yes'}, referer=f"{base}/login.php", encoding='iso-8859-2')
+	elif slug == 'deildu':
+		_, _, lh = _pt_req(opener, f"{base}/login.php")
+		tm = re.search(r'name="form_token"\s+value="([^"]+)"', lh)
+		_pt_req(opener, f"{base}/takelogin.php", {'form_token': tm.group(1) if tm else '', 'returnto': '', 'username': login, 'password': secret}, referer=f"{base}/login.php", origin=base)
+	elif slug == 'bootytape':
+		_pt_req(opener, f"{base}/login.php")
+		_pt_req(opener, f"{base}/login.php", {'take_login': '1', 'username': login, 'password': secret}, referer=f"{base}/login.php")
+	else:
+		return None
+	req = urllib.request.Request(raw_url, headers={'User-Agent': _UA, 'Referer': base + '/'})
+	resp = opener.open(req, timeout=15)
+	raw = _read_cap(resp, 5 * 1024 * 1024)
+	if raw and len(raw) > 20 and raw[:1] == b'd':
+		return raw
+	return None
+
+def _pt_count_cached():
+	p = os.path.join(_PKG_DIR, 'pt.count')
+	try:
+		if os.path.isfile(p) and (time.time() - os.path.getmtime(p)) < 3600:
+			with open(p, encoding='utf-8') as f:
+				n = int(f.read().strip() or '0')
+				if n >= 0:
+					return n
+	except Exception:
+		pass
+	try:
+		raw = retrieve_url(f"{_AIO_BASE}/pt/meta", timeout=4, retries=0)
+		j = json.loads(raw) if raw else None
+		if isinstance(j, dict) and j.get('ok'):
+			n = int(j.get('count') or 0)
+			try:
+				with open(p, 'w', encoding='utf-8') as f:
+					f.write(str(n))
+			except Exception:
+				pass
+			return n
+	except Exception:
+		pass
+	return 0
+
+def _pt_handle_command(cmd_arg):
+	guide = _pt_guide_url()
+	key = _api_key()
+	arg = str(cmd_arg or '').strip()
+	if not arg:
+		j = _pt_post_json('/creds/list', {'key': key}, timeout=10)
+		if not j or not j.get('ok'):
+			_emit_sys(f'! Private trackers list unavailable. Guide: {guide}', engine_url='! Private', desc_link=guide, pub_date=9999999996)
+			return
+		guide = _clean_str(j.get('guide') or guide, 300) or guide
+		items = j.get('trackers') or []
+		_emit_sys(f'! Private trackers ({len(items)}) — use /L=CODE,login,password or /L=CODE,clear | Guide: {guide}', engine_url='! Private', desc_link=guide, pub_date=9999999997)
+		if j.get('key_err'):
+			_emit_sys(f'! {j.get("key_err")}', engine_url='! Key', desc_link=_key_site_fast(), pub_date=9999999996)
+		for idx, tr in enumerate(items):
+			mode = tr.get('mode') or 'none'
+			if mode == 'personal':
+				st = f"personal ({tr.get('user_login') or 'saved'})"
+			elif mode == 'default':
+				st = "default account"
+			else:
+				st = "no account (set /L=CODE,login,pass)"
+			_emit_sys(f"! [{tr.get('code')}] {tr.get('name')} ({tr.get('url')}) — {st}", engine_url='! Private', desc_link=str(tr.get('url') or guide), pub_date=9999999995 - idx)
+		return
+
+	parts = arg.split(',', 2)
+	code_s = parts[0].strip()
+	if not code_s.isdigit():
+		_emit_sys(f'! Format: /L=CODE,login,password or /L=CODE,clear | Guide: {guide}', engine_url='! Private', desc_link=guide, pub_date=9999999996)
+		return
+	if len(parts) == 2 and parts[1].strip().lower() == 'clear':
+		payload = {'key': key, 'code': int(code_s), 'clear': True}
+	elif len(parts) == 3:
+		payload = {'key': key, 'code': int(code_s), 'login': parts[1].strip(), 'password': parts[2]}
+	else:
+		_emit_sys(f'! Format: /L=CODE,login,password or /L=CODE,clear | Guide: {guide}', engine_url='! Private', desc_link=guide, pub_date=9999999996)
+		return
+	j = _pt_post_json('/creds/set', payload, timeout=10)
+	if not j:
+		_emit_sys(f'! Server error while saving credentials. Guide: {guide}', engine_url='! Private', desc_link=guide, pub_date=9999999996)
+		return
+	msg = _clean_str(j.get('msg') or ('Saved.' if j.get('ok') else 'Failed.'), 400)
+	lnk = _clean_str(j.get('guide') or j.get('url') or guide, 300) or guide
+	_emit_sys(f'! {msg}', engine_url='! Private', desc_link=lnk, pub_date=9999999996)
+
+def _pt_search_all(query, limit=15):
+	guide = _pt_guide_url()
+	key = _api_key()
+	user_items = []
+	if key:
+		bundle = _pt_post_json('/creds/bundle', {'key': key}, timeout=10)
+		if bundle and bundle.get('ok'):
+			user_items = bundle.get('items') or []
+	skip_codes = [int(it.get('code') or 0) for it in user_items if it.get('code')]
+	got = 0
+	errs = []
+
+	if user_items:
+		u_box = []
+		u_lock = threading.Lock()
+		def _run_one(it):
+			ok, err, rows = _pt_run_user_tracker(it, query, limit)
+			with u_lock:
+				u_box.append((it, ok, err, rows))
+		ts = [threading.Thread(target=_run_one, args=(it,), daemon=True) for it in user_items]
+		for t in ts:
+			t.start()
+		dl = time.time() + 18
+		for t in ts:
+			left = dl - time.time()
+			if left <= 0:
+				break
+			t.join(timeout=left)
+		for it, ok, err, rows in u_box:
+			if not ok:
+				errs.append((it.get('code'), it.get('name'), it.get('url'), err or 'failed', True))
+			else:
+				for row in rows:
+					vi = _pt_valid_item(row)
+					if vi:
+						pp(*vi)
+						got += 1
+
+	srv = _pt_post_json('/pt/search', {'key': key, 'q': query, 'skip_codes': skip_codes, 'limit': limit}, timeout=20)
+	if srv and srv.get('ok'):
+		guide = _clean_str(srv.get('guide') or guide, 300) or guide
+		for row in srv.get('results') or []:
+			vi = _pt_valid_item(row)
+			if vi:
+				pp(*vi)
+				got += 1
+		for er in srv.get('errors') or []:
+			errs.append((er.get('code'), er.get('name'), er.get('url'), er.get('err') or 'failed', False))
+
+	for idx, (code, name, url, err, is_user) in enumerate(errs):
+		if is_user:
+			msg = f'! Private [{code}] {name}: personal login error ({err}). Check /L={code},login,pass — {guide}'
+		else:
+			msg = f'! Private [{code}] {name}: server access error ({err}). Add your account: /L={code},login,pass — {guide}'
+		_emit_sys(msg, engine_url=str(url or '! Private'), desc_link=guide, pub_date=9999999990 - idx)
 
 _SITE_URLS = []
 
@@ -1032,6 +1546,19 @@ class UniversalEngine:
 					ahosts.append(hn[4:])
 			except Exception:
 				pass
+		hp = spec.get('host_pattern') or self.site.get('host_pattern')
+		if isinstance(hp, str) and hp.strip():
+			pats = [hp.strip()]
+		elif isinstance(hp, list):
+			pats = [str(x).strip() for x in hp if isinstance(x, str) and x.strip()]
+		else:
+			pats = []
+		for pat in pats:
+			try:
+				ahosts.append(re.compile(pat, re.I))
+			except Exception as e:
+				pass
+
 		return ahosts
 	def _run(self, what, base, spec):
 		site = spec
@@ -1207,13 +1734,34 @@ class UniversalEngine:
 				elif sess == 'site':
 					ref = base
 				try:
+					fout = {}
 					if opener is not None and post is None:
-						html = _sget(opener, u, referer=ref, allow_hosts=ahosts or None)
+						html = _sget(opener, u, referer=ref, allow_hosts=ahosts or None, final_out=fout)
+					elif retrieve_url is _ORIG_RETRIEVE_URL or 'final_out' in getattr(getattr(retrieve_url, '__code__', None), 'co_varnames', ()):
+						html = retrieve_url(u, headers=hdrs, timeout=tout, post=post, enc=enc, tls_insecure=insec, allow_hosts=ahosts or None, final_out=fout)
 					else:
 						html = retrieve_url(u, headers=hdrs, timeout=tout, post=post, enc=enc, tls_insecure=insec, allow_hosts=ahosts or None)
 				except:
 					break
-				prev_url = u
+				fu_final = fout.get('url', '')
+				if fu_final:
+					try:
+						pf = _up(fu_final)
+						pu0 = _up(base)
+						if pf.scheme.lower() in ('http', 'https') and pf.netloc and pf.netloc.lower() != pu0.netloc.lower():
+							new_origin = f"{pf.scheme}://{pf.netloc}"
+							new_base = (new_origin + '/') if str(base).endswith('/') else new_origin
+							new_pbase = (new_origin + '/') if str(pbase).endswith('/') else new_origin
+							hn = (pf.hostname or '').strip().lower().rstrip('.')
+							if hn and hn not in ahosts:
+								ahosts.append(hn)
+							base = new_base
+							pbase = new_pbase
+							ctx['mirror'] = base
+							ctx['site'] = pbase
+					except Exception:
+						pass
+				prev_url = fu_final or u
 				if not html:
 					break
 				if site.get('follow_frame') and len(html) < 8192 and '<frameset' in html.lower():
@@ -1786,8 +2334,8 @@ class UniversalEngine:
 
 _UAIO_FMT = 'aio/1'
 _UAIO_ADC = 4
-_UAIO_CFG_REV = 1797815082
-_UAIO_CORE_REV = 1797665230
+_UAIO_CFG_REV = 1798171344
+_UAIO_CORE_REV = 1798171416
 _UAIO_BLOB = 'Config.aio'
 _UAIO_KEY = 'AiO_DHT.key'
 _UAIO_PKG_URL = _INIT_PKG_URL or 'https://aio-worker2.workacc2026-oai.workers.dev'
@@ -1849,6 +2397,46 @@ def _perf_disabled():
 
 def _perf_set_off(off):
 	p = _perf_off_path()
+	try:
+		if off:
+			os.makedirs(_PKG_DIR, exist_ok=True)
+			with open(p, 'w', encoding='utf-8') as f:
+				f.write('1')
+		elif os.path.isfile(p):
+			os.remove(p)
+		return True
+	except Exception:
+		return False
+
+_PORNO_KEYS = frozenset((
+	'd97', 'freejavtorrent', 'myporn', 'pornotorrent', 'pornrips',
+	'pornxlab', 'rintor', 'sosulki', 'u3c3', 'xxxclub',
+))
+_ANIME_KEYS = frozenset((
+	'acgrip', 'anibt', 'anidub', 'anilibria', 'animetosho', 'anirena',
+	'bangumi', 'comicat', 'dmhy', 'ehentai', 'mikan', 'neko', 'nyaa',
+	'shana', 'subs', 'sukebei', 'tokyotosho',
+))
+
+def _site_cat(site):
+	c = str((site or {}).get('cat') or '').strip().lower()
+	if c in ('porno', 'anime'):
+		return c
+	k = str((site or {}).get('key') or '').strip().lower()
+	if k in _PORNO_KEYS:
+		return 'porno'
+	if k in _ANIME_KEYS:
+		return 'anime'
+	return ''
+
+def _cat_off_path(cat):
+	return os.path.join(_PKG_DIR, f'{cat}.off')
+
+def _cat_disabled(cat):
+	return os.path.isfile(_cat_off_path(cat))
+
+def _cat_set_off(cat, off):
+	p = _cat_off_path(cat)
 	try:
 		if off:
 			os.makedirs(_PKG_DIR, exist_ok=True)
@@ -2071,6 +2659,24 @@ def _valid_version_meta(m):
 	except Exception:
 		return False
 	return True
+
+def _uaio_atomic_write(path, data):
+	tmp = path + '.new'
+	try:
+		parent = os.path.dirname(path)
+		if parent:
+			os.makedirs(parent, exist_ok=True)
+		with open(tmp, 'wb') as f:
+			f.write(data)
+		os.replace(tmp, path)
+		return True
+	except Exception as e:
+
+		try:
+			os.remove(tmp)
+		except Exception:
+			pass
+		return False
 
 def _uaio_write_cfg(raw, sig=''):
 	cfg_p = os.path.join(_AIO_DIR, _UAIO_BLOB)
@@ -2640,9 +3246,13 @@ def _uaio_gh_try(force=False, report=None):
 						pass
 				ico_p = os.path.join(_AIO_DIR, 'aio.ico')
 				if force or not os.path.isfile(ico_p):
-					iraw = _uaio_http(b + '/plugin/aio.ico', timeout=8)
-					if iraw and len(iraw) <= 262144 and iraw[:4] == b'\x00\x00\x01\x00':
-						_uaio_atomic_write(ico_p, iraw)
+					try:
+						iraw = _uaio_http(b + '/plugin/aio.ico', timeout=8)
+						if iraw and len(iraw) <= 262144 and iraw[:4] == b'\x00\x00\x01\x00':
+							_uaio_atomic_write(ico_p, iraw)
+					except Exception as e:
+						pass
+
 				res = ''
 				if need_cfg:
 					craw = _uaio_http(b + '/plugin/' + _UAIO_BLOB, timeout=20)
@@ -3367,6 +3977,49 @@ class aio(object):
 	name = '!AiO! Search'
 	supported_categories = {'all': '0'}
 
+	def download_torrent(self, info):
+		s = str(info or '').strip()
+		if s.startswith('aio-pt://'):
+			try:
+				rest = s[len('aio-pt://'):]
+				code_s, b64_s = rest.split('/', 1)
+				pad = '=' * ((4 - len(b64_s) % 4) % 4)
+				raw_url = base64.urlsafe_b64decode((b64_s + pad).encode('ascii')).decode('utf-8')
+				data = _pt_download_user(int(code_s), raw_url)
+				if data:
+					import tempfile
+					fd, path = tempfile.mkstemp(suffix='.torrent', prefix='aio_pt_')
+					with os.fdopen(fd, 'wb') as f:
+						f.write(data)
+					print(f"{path} {s}")
+					return
+			except Exception as e:
+				pass
+
+			return
+		try:
+			import helpers
+			if s.startswith('http://') or s.startswith('https://'):
+				raw_data = None
+				req = urllib.request.Request(s, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'})
+				try:
+					with urllib.request.urlopen(req, timeout=15) as resp:
+						raw_data = _read_cap(resp, 5 * 1024 * 1024)
+				except Exception:
+					raw_data = None
+				if raw_data and len(raw_data) > 20 and raw_data[:1] == b'd':
+					import tempfile
+					fd, path = tempfile.mkstemp(suffix='.torrent', prefix='aio_pt_')
+					with os.fdopen(fd, 'wb') as f:
+						f.write(raw_data)
+					print(f"{path} {s}")
+					return
+				print(helpers.download_file(s))
+				return
+		except Exception:
+			pass
+		print(f"{s} {s}")
+
 	def __init__(self):
 		self.dht = DHTEngine()
 		_SITE_URLS.clear()
@@ -3380,6 +4033,14 @@ class aio(object):
 	def search(self, what, cat='all'):
 		global _rq
 		what_decoded = _norm_cmd_cyr(re.sub(r'\s+', ' ', unquote(str(what or ''))).strip())
+
+		pt_set_m = re.search(r'(?:^|\s)[/\\]\s*L=(.*)', what_decoded, re.IGNORECASE)
+		if pt_set_m:
+			_pt_handle_command(pt_set_m.group(1))
+			return
+		if re.search(r'(?:^|\s)[/\\]\s*L(?=\s|$)', what_decoded, re.IGNORECASE):
+			_pt_handle_command('')
+			return
 
 		key_m = re.search(r'(?:^|\s)[/\\]\s*K=(.*)', what_decoded, re.IGNORECASE)
 		if key_m:
@@ -3402,7 +4063,7 @@ class aio(object):
 				rows.append((f'! Key: {cur} ({site})', site))
 				rows.append((f'! Balance and top-up: {site}', site))
 			else:
-				rows.append((f'! No key yet. DHT search is paid (1 cent per request): {site}', site))
+				rows.append((f'! No key yet. Private search (/S) is paid (1 cent per request): {site}', site))
 				rows.append((f'! Buy a key at {site}, then save it: /K=YOUR-KEY', site))
 			for nm, ln in rows:
 				_emit_sys(nm, engine_url='! Key', desc_link=ln, pub_date=9999999996)
@@ -3523,7 +4184,35 @@ class aio(object):
 			for idx, txt in enumerate(plines):
 				_emit_sys(txt, engine_url='! Perfect', pub_date=9999999996 - idx)
 			return
-		is_hi_bypass = bool(re.search(r'(?:^|\s)[/\\]\s*(?:[hi]|p(?:=(?:on|off))?|k(?:=[0-9a-z -]{0,30})?)(?=\s|$)', what_decoded, re.IGNORECASE))
+		cat_m = re.search(r'(?:^|\s)[/\\]\s*(porno|anime)(?:\s*=\s*(on|off))?(?=\s|$)', what_decoded, re.IGNORECASE)
+		if cat_m:
+			cname = cat_m.group(1).lower()
+			carg = (cat_m.group(2) or '').lower()
+			cnt = sum(1 for u in self.usites if _site_cat(u.site) == cname)
+			if carg == 'off':
+				_cat_set_off(cname, True)
+				clines = [
+					f'! 1) [{cname}] trackers: OFF.',
+					f'! 2) Excluded {cnt} [{cname}] trackers from normal search.',
+					f'! 3) Type /{cname}=on in search box to re-enable.',
+				]
+			elif carg == 'on':
+				_cat_set_off(cname, False)
+				clines = [
+					f'! 1) [{cname}] trackers: ON.',
+					f'! 2) Included {cnt} [{cname}] trackers in normal search.',
+					f'! 3) Type /{cname}=off in search box to disable.',
+				]
+			else:
+				cur_c = 'OFF' if _cat_disabled(cname) else 'ON'
+				clines = [
+					f'! 1) [{cname}] trackers: {cur_c} ({cnt} sites).',
+					f'! 2) Use /{cname}=on or /{cname}=off in search box to switch.',
+				]
+			for idx, txt in enumerate(clines):
+				_emit_sys(txt, engine_url='! Filter', pub_date=9999999996 - idx)
+			return
+		is_hi_bypass = bool(re.search(r'(?:^|\s)[/\\]\s*(?:[hi]|(?:p|porno|anime)(?:=(?:on|off))?|k(?:=[0-9a-z -]{0,30})?)(?=\s|$)', what_decoded, re.IGNORECASE))
 		if not is_hi_bypass:
 			avail = _upd_avail_active()
 			if avail:
@@ -3633,13 +4322,18 @@ class aio(object):
 			_hl("/c - Strip trackers (&tr=) from magnet links, keep display name")
 			_hl("/m - Clean magnet links (drop dead/spam trackers, keep up to 8)")
 			_hl(f"/p=on, /p=off - Smart name & dn= cleanup (currently {'OFF' if _perf_disabled() else 'ON'})")
+			_hl(f"/porno=on, /porno=off - Include [porno] trackers in normal search (currently {'OFF' if _cat_disabled('porno') else 'ON'})")
+			_hl(f"/anime=on, /anime=off - Include [anime] trackers in normal search (currently {'OFF' if _cat_disabled('anime') else 'ON'})")
 			_hl("/t=NNN - Timeout override (max 179, qBittorrent limit)")
 			_hl("/n=NN - Results per engine (default 20, max 100; DHT: default 100, max 1000)")
 			_hl("/oNN - Only tracker NN (multiple: /o1 /o2)")
 			_hl("/eNN - Exclude tracker NN (multiple: /e1 /e2)")
 			_hl("/h - This help")
-			_hl(f"/S - DHT search only (paid: 1 cent per request) — {site}", site)
-			_hl(f"/K=KEY - Save the paid DHT key (kept in AiO_DHT.key) — {site}", site)
+			_pt_cnt = _pt_count_cached()
+			_pt_g = _pt_guide_url()
+			_hl(f"/S - Private search only (DHT + {_pt_cnt} private trackers; 1 cent per request) — {site}", site)
+			_hl(f"/L - Private tracker codes & status (/L=CODE,login,pass or /L=CODE,clear) — {_pt_g}", _pt_g)
+			_hl(f"/K=KEY - Save the paid /S key (kept in AiO_DHT.key) — {site}", site)
 			_hl(f"/K - Show the saved key, or where to buy one: {site}", site)
 			_hl("/upd - Check and install updates now")
 			_hl("/skip - Skip current update notice")
@@ -3648,17 +4342,22 @@ class aio(object):
 			_hl(f"Trackers (1-{len(self.usites)}):")
 			for uni_num, u in enumerate(self.usites):
 				warn = ''
-				if str(u.url or '').lower().startswith('http://'):
-					warn = ' [HTTP]'
-				elif u.site.get('tls_insecure') or (isinstance(u.site.get('detail'), dict) and u.site['detail'].get('tls_insecure')):
+				if u.site.get('tls_insecure') or (isinstance(u.site.get('detail'), dict) and u.site['detail'].get('tls_insecure')):
 					warn = ' [no-TLS]'
-				_hl(f"/o{uni_num + 1:02d} {u.title}{warn}")
+				cat = _site_cat(u.site)
+				cat_tag = f' [{cat}]' if cat else ''
+				_hl(f"/o{uni_num + 1:02d} {u.title}{cat_tag}{warn}")
 			_hl("Commands are case-insensitive (/o1=/O1, backslash also works)")
 			for line, link in help_lines:
 				_emit_sys(line, engine_url='! Help', desc_link=link, pub_date=9999999999)
 			return
 
 		if not what_decoded:
+			if dht_only:
+				_ok_k, _k_msg, _k_url = _pt_check_key()
+				if not _ok_k:
+					_emit_sys(_k_msg, engine_url='! !AiO! key', desc_link=_k_url, pub_date=9999999999)
+					return
 			_emit_sys('! Error: empty search query (use /h for help)', engine_url='! Error', pub_date=9999999999)
 			return
 
@@ -3679,16 +4378,17 @@ class aio(object):
 			ordered_usites = list(self.usites)
 			random.shuffle(ordered_usites)
 
+		disabled_cats = {c for c in ('porno', 'anime') if _cat_disabled(c)}
 		if uni_nums:
 			want_engs = {self.usites[num - 1] for num in uni_nums if 1 <= num <= len(self.usites)}
 			active_engines = [eng for eng in ordered_usites if eng in want_engs]
 			TO = 20
 		elif uni_excl:
 			excl_engs = {self.usites[num - 1] for num in uni_excl if 1 <= num <= len(self.usites)}
-			active_engines = [eng for eng in ordered_usites if eng not in excl_engs]
+			active_engines = [eng for eng in ordered_usites if eng not in excl_engs and (not disabled_cats or _site_cat(eng.site) not in disabled_cats)]
 			TO = 20
 		else:
-			active_engines = ordered_usites
+			active_engines = [eng for eng in ordered_usites if not disabled_cats or _site_cat(eng.site) not in disabled_cats]
 			TO = 20
 
 		if dht_only:
@@ -3797,10 +4497,10 @@ class aio(object):
 
 		_site = _key_site_fast()
 		_info_msg = '! The AiO plugin has commands: /h - Help'
-		_info_msg = f'! The AiO plugin has commands: /h - Help, /S - DHT search ({_site})'
+		_info_msg = f'! The AiO plugin has commands: /h - Help, /S - Private search ({_site})'
 		_emit_sys(_info_msg, engine_url='! Using commands.', desc_link=_site, pub_date=9999999999)
 		if dht_only:
-			_emit_sys('! Please wait, connecting to the crawler server...', engine_url='! Connecting...', desc_link=_site, pub_date=9999999998)
+			_emit_sys('! Please wait, searching private trackers and DHT...', engine_url='! Connecting...', desc_link=_site, pub_date=9999999998)
 		if _upd_disabled():
 			_emit_sys('! Updates are OFF: trackers break over time and new sites/fixes arrive via updates — type /upd=on to re-enable.', engine_url='! Updates OFF', pub_date=9999999998)
 
@@ -3837,7 +4537,15 @@ class aio(object):
 			watchdog.cancel()
 			return
 
-		global _dht_code
+		global _dht_code, _dht_key_err
+		if dht_only and not _dht_key_err:
+			try:
+				_pt_search_all(what_decoded, min(40, max(10, _NLIMIT)))
+				_drain_and_count(result_q)
+			except Exception as e:
+				pass
+
+		_dht_key_err = False
 		if _dht_code:
 			try:
 				_te.name = 'DHTEngine'

@@ -65,6 +65,7 @@ export default {
       return this.handleMessage(url, env, corsHeaders);
     }
 
+
     return new Response('Not Found', { status: 404, headers: corsHeaders });
   },
 
@@ -152,8 +153,8 @@ export default {
   },
 
   keyErr(code, site) {
-    let msg = `! DHT search is unavailable (${site})`;
-    if (code === 'nokey') msg = `! DHT search is paid: 1 request = 1 cent. Buy a key at ${site}`;
+    let msg = `! Private search is unavailable (${site})`;
+    if (code === 'nokey') msg = `! Private search is paid: 1 request = 1 cent. Buy a key at ${site}`;
     else if (code === 'badkey') msg = `! Key not recognised. Check the key at ${site} and save it again`;
     else if (code === 'empty') msg = `! Paid requests are used up. Top up the key at ${site}`;
     else if (code === 'nopay') msg = `! This search is not paid for. Run the search again (${site})`;
@@ -687,5 +688,6 @@ ${imdb ? `<p class="meta">IMDb: <a href="https://www.imdb.com/title/${esc(imdb)}
       });
     }
   },
+
 
 };

@@ -1,4 +1,4 @@
-#VERSION: 1.6.3
+#VERSION: 2.3.0
 #NAME: !AiO!
 #DESCRIPTION: DHT + descriptive sites, deduplicated
 #AUTHOR: Alexey Efimov
@@ -20,7 +20,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 
-_AIO_LOADER_REV = 1797415553
+_AIO_LOADER_REV = 1798111339
 _AIO_BASE = 'https://aio-worker2.workacc2026-oai.workers.dev'
 _AIO_MIRRORS = ('https://dht.pp.ua',)
 _UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
@@ -880,6 +880,28 @@ class aio(object):
 		self.usites = getattr(self._impl, 'usites', [])
 		if hasattr(self._impl, 'dht'):
 			self.dht = self._impl.dht
+
+	def download_torrent(self, info):
+		if self._impl is None or not _has_valid_install():
+			if _bootstrap(force=True):
+				_mod[0] = None
+				m = _load_core()
+				if m is not None and _has_valid_install():
+					self._impl = m.aio()
+					self.usites = getattr(self._impl, 'usites', [])
+					if hasattr(self._impl, 'dht'):
+						self.dht = self._impl.dht
+		if self._impl is not None and hasattr(self._impl, 'download_torrent'):
+			return self._impl.download_torrent(info)
+		s = str(info or '').strip()
+		if s.startswith('http://') or s.startswith('https://'):
+			try:
+				import helpers
+				print(helpers.download_file(s))
+				return
+			except Exception:
+				pass
+		print(f"{s} {s}")
 
 	def search(self, what, cat='all'):
 		q_dec = _norm_cmd_cyr(re.sub(r'\s+', ' ', urllib.parse.unquote(str(what or ''))).strip())
